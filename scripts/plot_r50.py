@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Figures for the ResNet-50 comparison (see docs/RotNet.md, items F1-F3).
+"""Figures for the ResNet-50 comparison (see docs/RotNet.md, items F1-F4).
 
 F1  r50_figure_b7       Linear-eval top-1 vs pretraining epoch, one bar per batch
                         size, one panel per method (SimCLR Figure B.7 format).
@@ -7,6 +7,8 @@ F2  r50_label_fraction  Fine-tune test top-1 vs label fraction, one line per
                         method, one panel per batch size (SimCLR Table 7 as a plot).
 F3  r50_rotnet_pretext  RotNet rotation test top-1 (pretext) and class linear-eval
                         top-1 over pretraining, stacked panels sharing the epoch axis.
+F4  r50_probe_diagnostic SGD linear eval vs converged L-BFGS probes on standardized
+                        layer4 and layer3 features, per checkpoint (results/r50/diagnostics).
 
 Methods appear only when their rows exist in the CSVs, so the same script adds
 SimCLR, SimSiam and the supervised baseline once their results are merged.
@@ -16,6 +18,7 @@ SimCLR, SimSiam and the supervised baseline once their results are merged.
 import argparse
 import csv
 import glob
+import json
 import os
 import re
 
@@ -205,6 +208,72 @@ def pretext(plt, curves, acc, out_dir):
     save(fig, out_dir, "r50_rotnet_pretext")
 
 
+# F4 probe identities (validated as a 3-slot categorical set; direct labels carry identity).
+PROBES = [  # key, label, color, linestyle, marker
+    ("sgd", "SGD linear eval (shared recipe), layer4", "#257de0", "-", "o"),
+    ("layer4", "L-BFGS, standardized layer4 (2048-d)", "#ee7fac", "-", "s"),
+    ("layer3", "L-BFGS, standardized layer3 (1024-d)", "#008a17", (0, (4, 2)), "^"),
+]
+RUNS = {256: "rotnet_r50_b256_lr0p1_seed0", 1024: "rotnet_r50_b1024_lr0p4_seed0"}
+
+
+def load_diagnostic(diag_dir, l2="0.001"):
+    """L-BFGS test top-1 keyed by (batch, stage, epoch); SGD 300-epoch-cap points by (batch, epoch)."""
+    lbfgs = {}
+    for row in read_csv(os.path.join(diag_dir, "lbfgs.csv")):
+        if row["l2"] != l2:
+            continue
+        batch = next(b for b, run in RUNS.items() if f"/{run}/" in row["checkpoint"])
+        epoch = int(re.search(r"epoch(\d+)", row["checkpoint"]).group(1))
+        lbfgs[batch, row["stage"], epoch] = float(row["test_top1"]) * 100
+    long_sgd = {}
+    for path in glob.glob(os.path.join(diag_dir, "sgd300", "*", "epoch*", "result.json")):
+        res = json.load(open(path))
+        epoch = int(re.search(r"epoch(\d+)", path).group(1))
+        long_sgd[int(res["batch_size"]), epoch] = res["test_top1"] * 100
+    return lbfgs, long_sgd
+
+
+def diagnostic(plt, acc, lbfgs, long_sgd, out_dir):
+    if not lbfgs:
+        return
+    fig, axes = plt.subplots(1, len(BATCHES), figsize=(7.2, 3.4), dpi=200, sharey=True)
+    for ax, b in zip(axes, BATCHES):
+        setup_axes(ax)
+        series = {"sgd": [(e, acc.get(("rotnet", b, e))) for e in EPOCHS],
+                  "layer4": [(e, lbfgs.get((b, "layer4", e))) for e in EPOCHS],
+                  "layer3": [(e, lbfgs.get((b, "layer3", e))) for e in EPOCHS]}
+        for key, label, color, style, marker in PROBES:
+            pts = [(e, y) for e, y in series[key] if y is not None]
+            ax.plot(*zip(*pts), color=color, linewidth=2, linestyle=style, marker=marker,
+                    markersize=4.5, markeredgecolor=SURFACE, markeredgewidth=1, label=label)
+            ax.annotate(f"{pts[-1][1]:.1f}", pts[-1], xytext=(6, 0), textcoords="offset points",
+                        va="center", fontsize=6.5, color=INK_2)
+        ext = sorted((e, y) for (bb, e), y in long_sgd.items() if bb == b)
+        if ext:
+            ax.plot(*zip(*ext), linestyle="none", marker="D", markersize=5,
+                    markerfacecolor=SURFACE, markeredgecolor="#257de0", markeredgewidth=1.4,
+                    label="SGD linear eval, 300-epoch cap")
+            for e, y in ext:
+                last = e == EPOCHS[-1]
+                ax.annotate(f"{y:.1f}", (e, y), xytext=(-8, 0) if last else (0, 7),
+                            textcoords="offset points", ha="right" if last else "center",
+                            va="center" if last else "bottom", fontsize=6.5, color=INK_2)
+        ax.set_xticks(EPOCHS, [str(e) if e % 200 == 0 or e == 100 else "" for e in EPOCHS])
+        ax.set_xlim(60, 1090)
+        ax.set_ylim(50, 92)
+        ax.set_xlabel("Pretraining epochs")
+        ax.set_title(f"Batch {b}", fontsize=9, loc="left", color=INK)
+    axes[0].set_ylabel("Test top-1 (%)")
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, ncol=2, frameon=False, loc="upper left", fontsize=7,
+               bbox_to_anchor=(0.07, 1.0), handlelength=2.2, columnspacing=1.5)
+    fig.text(0.97, 0.005, "Frozen RotNet ResNet-50 encoders, CIFAR-10 test. L-BFGS: logistic regression, "
+             "L2 1e-3, no augmentation", ha="right", va="bottom", fontsize=6.5, color=MUTED)
+    fig.subplots_adjust(left=0.08, right=0.96, top=0.76, bottom=0.17, wspace=0.08)
+    save(fig, out_dir, "r50_probe_diagnostic")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -225,6 +294,7 @@ def main():
     figure_b7(plt, acc, random_init, out_dir)
     label_fraction(plt, ft, out_dir)
     pretext(plt, load_pretext(os.path.join(args.results, "pretrain")), acc, out_dir)
+    diagnostic(plt, acc, *load_diagnostic(os.path.join(args.results, "diagnostics")), out_dir)
 
 
 if __name__ == "__main__":

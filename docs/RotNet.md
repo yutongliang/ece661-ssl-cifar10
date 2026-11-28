@@ -1,193 +1,244 @@
-# RotNet · results and the figures to make
+# RotNet · ResNet-50 results
 
-This page checks every RotNet result and lists the tables and figures the report
-needs so RotNet can be compared with SimCLR on equal terms. The shared settings
-and the full run checklist are in the [experiment plan](experiments.md).
-Checked 2026-11-25.
+RotNet half of the Project 4 comparison, written to drop into the poster and
+report. Shared settings and the team run checklist are in the
+[experiment plan](experiments.md). Updated 2026-11-28.
 
-## What the project requires
+**Status:** all 31 RotNet runs and the probe ablation are done. The supervised
+baseline (Pengyu) is the only input still missing for T1, F2 and T2.
 
-The ECE 661 topic list (Project 4, page 5) sets four basic requirements:
+## At a glance
 
-1. Implement SimCLR on CIFAR-10 with the setup in Appendix B.9.
-2. Pick a feasible batch size and number of epochs, and run a linear evaluation
-   that reproduces the corresponding result from **Figure B.7**.
-3. Evaluate limited labels following **Section 6 and Table 7**. Compare SimCLR
-   with a supervised baseline and ask whether SimCLR suits limited labels better.
-4. Implement RotNet and compare it with SimCLR **using the same two experiments**.
+CIFAR-10 test top-1 (%), ResNet-50, seed 0.
 
-So RotNet needs a Figure B.7 analog and a Table 7 analog built exactly like
-SimCLR's, plus a supervised baseline shared by both. The team's
-[proposal](references/README.md) adds SimSiam on the same encoder and states
-success as "pretraining beats the baseline when labels are scarce".
+| Measurement | Batch 256 | Batch 1024 |
+|---|---:|---:|
+| Linear evaluation, epoch 1,000 (shared recipe, prespecified) | 54.2 | 53.8 |
+| Linear evaluation, best checkpoint (chosen post hoc) | 72.1 (ep. 300) | 72.3 (ep. 500) |
+| Converged probe, epoch 1,000 · layer4 / layer3 (ablation) | 81.9 / 88.3 | 81.4 / 88.7 |
+| Fine-tune with 1% / 10% of labels | 41.8 / 81.1 | 36.0 / 65.9 |
+| Random-init encoder, linear evaluation | 24.8 | — |
 
-The report is at most 6 pages plus references, with optional supplementary
-material. It is worth 40% of the project grade; the poster and in-person
-presentation on Dec 9 are worth 30%, and individual Q&A 20%.
+**Key findings**
 
-### What SimCLR reports on CIFAR-10
+1. RotNet learns useful features without labels: every checkpoint beats the
+   random encoder by 29–48 points under the same linear evaluation.
+2. Batch size barely matters for RotNet (the two runs stay within 3 points),
+   unlike SimCLR, whose negatives grow with the batch.
+3. Linear-evaluation accuracy peaks at epoch 300–500 and falls 18 points by
+   epoch 1,000. The ablation shows the class information is still there: on
+   the epoch-1,000 features a converged probe scores within 1 point of its
+   score at the peak checkpoints. The drop comes from the SGD probe.
+4. With 10% of the labels, fine-tuning (81.1%) beats every SGD linear
+   evaluation trained on all labels (at most 72.3%).
 
-| SimCLR item | What it shows |
+## Contributions (Teresa · RotNet)
+
+- Implemented RotNet pretraining and the shared CIFAR-10 downstream pipeline
+  (linear evaluation, fine-tuning, seed-0 class-balanced subsets) on the SimCLR
+  B.9 ResNet-50.
+- Pretrained RotNet for 1,000 epochs at batch 256 and 1024 (45 GPU hours) and
+  ran the Figure B.7 analog (20 checkpoints plus a random-init control) and the
+  Table 7 analog (8 fine-tunes).
+- Ablation: separated feature quality from probe optimization to explain the
+  late linear-evaluation drop.
+- Supplementary ResNet-20 study: 15 pretraining runs, 150 probes, and a
+  limited-label comparison with a supervised baseline.
+
+## Method
+
+RotNet rotates each image by 0°, 90°, 180° and 270°. The encoder and a linear
+4-way head predict which rotation was applied (cross-entropy). It needs no
+labels, no negative pairs and no second augmented view.
+
+| Setting | Value |
 |---|---|
-| Appendix B.9 setup | ResNet-50 with a 3×3 stride-1 first conv and no max-pool. Batch sizes {256, 512, 1024, 2048, 4096}, LR {0.5, 1.0, 1.5}, temperature {0.1, 0.5, 1.0} |
-| B.9 headline | Best linear evaluation 94.0% at batch 1024, against 95.1% for a supervised ResNet-50 "using the same architecture and batch size" |
-| Figure B.7 | Grouped bar chart. x axis: training epochs 100–1,000. One bar per batch size in each group. y axis: linear-evaluation top-1 (80–94%). Each bar is the mean over the three learning rates at temperature 0.5; error bars are the standard deviation |
-| Section 6 / Table 7 | ImageNet fine-tuning with 1% and 10% of the labels, class-balanced, whole network fine-tuned (B.5). Table 7 lists top-5; Table B.4 lists top-1. A supervised baseline is the first row |
-| B.5 / B.6 recipes | Fine-tune: Nesterov SGD, LR 0.05 × batch/256, no weight decay, 60 epochs (1%) or 30 epochs (10%). Linear evaluation: LR 0.1 × batch/256, 90 epochs |
+| Encoder | ResNet-50 with the B.9 CIFAR stem (3×3 stride-1 first conv, no max-pool); 2048-d pooled feature, shared by every method |
+| Pretraining | 1,000 epochs; batch 256 (LR 0.1) and 1024 (LR 0.4 = 0.1 × batch/256); SGD with momentum 0.9 and weight decay 5e-4; 10-epoch warmup, then cosine; random crop and flip. Batch 1024 accumulates 4 sub-batches of 256, so batch norm sees the same 256 images × 4 rotations |
+| Linear evaluation (B.6) | Frozen encoder plus Linear(2048→10), all 50,000 labels; Nesterov SGD, LR 0.1 × batch/256, no weight decay; LR × 0.1 on a training-loss plateau; at most 100 epochs |
+| Fine-tuning (B.5) | Whole network from the epoch-1,000 encoder; 1, 3, 5, 10% class-balanced labels; LR 0.05 × batch/256; at most 100 epochs of at least 5,000 sampled images |
+| Protocol | Seed 0, one run per cell. Test accuracy is only measured on the final model and never used for stopping |
 
-## Results check
+## Experiment 1 · Pretraining length and batch size (SimCLR Figure B.7)
 
-All 31 RotNet ResNet-50 runs are complete and accounted for: 2 pretrains,
-20 checkpoint linear evaluations, the random-init control, and 8 fine-tunes.
-Every downstream run wrote a `result.json`. The collect step found none missing.
-Data: [linear.csv](../results/r50/linear.csv) ·
-[finetune.csv](../results/r50/finetune.csv) ·
-[pretraining logs](../results/r50/pretrain/).
+![F1 · RotNet ResNet-50 linear evaluation top-1 by pretraining epoch and batch size](../results/r50/figures/r50_figure_b7.png)
 
-### Pretraining
+**F1.** Linear-evaluation top-1 at each saved epoch, in SimCLR Figure B.7
+format. There is one LR per batch size, so there are no error bars. The dashed
+line is the random-init encoder. [PDF](../results/r50/figures/r50_figure_b7.pdf)
 
-| Batch | LR | Steps per epoch | GPU | Time per epoch | GPU hours | Final loss | Rotation top-1 · train | Rotation top-1 · test |
-|---:|---:|---:|---|---:|---:|---:|---:|---:|
-| 256 | 0.1 | 195 | RTX A5000 | 99 s | 24.8 | 0.0006 | 100.0% | 95.9% |
-| 1024 | 0.4 | 48 (× 4 sub-batches) | RTX A5000 | 82 s | 20.4 | 0.0006 | 100.0% | 95.8% |
-
-Both runs finished all 1,000 epochs in one job each (62403214), without a restart.
-
-### Linear evaluation (frozen encoder, 100% labels, test top-1 %)
-
-| Checkpoint epoch | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900 | 1000 |
+| Pretraining epoch | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900 | 1000 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Batch 256 | 70.5 | 70.9 | **72.1** | 71.4 | 70.7 | 70.7 | 68.7 | 64.5 | 58.1 | 54.2 |
-| Batch 1024 | 69.8 | 70.9 | 71.8 | 71.4 | **72.3** | 72.0 | 71.1 | 67.3 | 58.5 | 53.8 |
-| Rotation test top-1 · batch 256 | 91.1 | 91.3 | 90.9 | 92.1 | 91.0 | 93.1 | 94.0 | 94.7 | 96.0 | 95.9 |
-| Rotation test top-1 · batch 1024 | 90.0 | 92.2 | 91.4 | 92.2 | 92.6 | 93.3 | 93.5 | 94.7 | 95.8 | 95.8 |
+| Linear top-1 · batch 256 | 70.5 | 70.9 | **72.1** | 71.4 | 70.7 | 70.7 | 68.7 | 64.5 | 58.1 | 54.2 |
+| Linear top-1 · batch 1024 | 69.8 | 70.9 | 71.8 | 71.4 | **72.3** | 72.0 | 71.1 | 67.3 | 58.5 | 53.8 |
+| Rotation top-1 · batch 256 | 91.1 | 91.3 | 90.9 | 92.1 | 91.0 | 93.1 | 94.0 | 94.7 | 96.0 | 95.9 |
+| Rotation top-1 · batch 1024 | 90.0 | 92.2 | 91.4 | 92.2 | 92.6 | 93.3 | 93.5 | 94.7 | 95.8 | 95.8 |
 
-Random-init control: **24.8%** (top-3 56.7%). It uses batch-norm recalibration
-and LR 0.001 because LR 0.1 diverged (jobs 62490826 task 20, then 62554133).
+- **Batch size:** the two runs are within 1 point through epoch 400 and within
+  3 points afterwards. Both peak at 72% and end at 54%.
+- **Length:** under the shared recipe, longer pretraining does not help after
+  epoch 300–500. SimCLR's Figure B.7 rises with epochs. The ablation below
+  explains the RotNet drop.
 
-![F1 · RotNet ResNet-50 linear evaluation top-1 by pretraining epoch and batch size, SimCLR Figure B.7 format](../results/r50/figures/r50_figure_b7.png)
+## Experiment 2 · Limited labels (SimCLR Table 7)
 
-**F1 · SimCLR Figure B.7 format.** Linear-evaluation top-1 at each saved epoch. One learning rate per batch size, so there are no error bars. [PDF](../results/r50/figures/r50_figure_b7.pdf)
+**T1.** Test top-1 (%). Columns 1–10% fine-tune the whole network; the 100%
+column is the epoch-1,000 linear evaluation.
 
-![F3 · RotNet rotation test accuracy rises while class linear-evaluation accuracy falls over pretraining](../results/r50/figures/r50_rotnet_pretext.png)
-
-**F3 · RotNet paper Figure 5a format.** Top: rotation-prediction test top-1, logged every 10 epochs. Bottom: class linear-evaluation top-1 from the same checkpoints. The pretext task keeps improving while class accuracy, under our linear-evaluation recipe, falls after epoch 500. [PDF](../results/r50/figures/r50_rotnet_pretext.pdf)
-
-### Fine-tuning (whole network from the epoch-1,000 encoder, test top-1 %)
-
-| Batch | LR | 1% | 3% | 5% | 10% | Final train accuracy |
-|---:|---:|---:|---:|---:|---:|---|
-| 256 | 0.05 | 41.8 | 56.1 | 68.3 | 81.1 | 99.8–100% at every fraction |
-| 1024 | 0.2 | 36.0 | 50.8 | 59.5 | 65.9 | 97%, 96%, 86%, 83% |
+| Method | Batch | 1% | 3% | 5% | 10% | 100% (linear) |
+|---|---:|---:|---:|---:|---:|---:|
+| Supervised baseline | 256 | ⏳ | ⏳ | ⏳ | ⏳ | — |
+| Supervised baseline | 1024 | ⏳ | ⏳ | ⏳ | ⏳ | — |
+| RotNet | 256 | 41.8 | 56.1 | 68.3 | 81.1 | 54.2 |
+| RotNet | 1024 | 36.0 | 50.8 | 59.5 | 65.9 | 53.8 |
+| SimCLR · SimSiam | 256 / 1024 | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ |
 
 ![F2 · RotNet ResNet-50 fine-tune test top-1 by label fraction, batch 256 and 1024](../results/r50/figures/r50_label_fraction.png)
 
-**F2 · SimCLR Table 7 as a plot.** Fine-tune test top-1 by label fraction. The supervised baseline, SimCLR and SimSiam lines are added when their results arrive. The batch-1024 panel is limited by its step budget (caveat 2 below). [PDF](../results/r50/figures/r50_label_fraction.pdf)
+**F2.** T1 as a plot (RotNet paper Figure 5b format). The supervised, SimCLR
+and SimSiam lines appear when their rows are merged.
+[PDF](../results/r50/figures/r50_label_fraction.pdf)
 
-Total RotNet ResNet-50 compute: about **49.5 GPU hours**: 45.2 pretraining,
-3.9 linear evaluation (including the control), and 0.4 fine-tuning.
+- Accuracy climbs steadily with labels, from 41.8% to 81.1% at batch 256.
+- Batch 1024 trails, but it got 4 optimizer steps per epoch: 308–400 updates
+  against 1,900 at batch 256 (caveat 2). This is a step budget, not evidence
+  that large batches hurt fine-tuning.
+- Whether RotNet beats training from scratch waits on the supervised rows.
 
-### Findings and caveats
+## Ablation · Why does linear accuracy fall late in pretraining?
 
-1. **Under our linear-evaluation recipe, accuracy falls 18 points late in
-   pretraining.** The highest observed test scores across checkpoints are 72.1%
-   (batch 256, epoch 300) and 72.3% (batch 1024, epoch 500). Both runs drop to
-   about 54% at the prespecified epoch 1,000. Over the same epochs, test rotation
-   accuracy rises from 91% to 96%, and training rotation accuracy reaches 100% by
-   epoch 900 with loss 0.0006. **The cause is still open.** Either the final
-   features separate the classes less well, or the probe needs more optimization
-   to use them (caveat 3). The RotNet paper found that earlier conv blocks
-   transfer better than later ones (its Table 1), but that is about depth, and
-   its Figure 5a shows no comparable decline over training. A probe rerun on the
-   saved encoders will separate the two explanations (to-do 4). SimCLR's
-   Figure B.7 accuracy rises with training length.
-2. **The batch-1024 fine-tunes got far fewer updates.** With at least 5,000
-   images per epoch at batch 1024, each epoch is 4 optimizer steps. The 1% run
-   dropped its LR once and stopped on a plateau at epoch 77 (308 updates). The
-   3%, 5% and 10% runs reached the 100-epoch cap (400 updates) with no LR drop
-   and training loss still falling (0.40 at 5%). Batch 256 gets 1,900 updates
-   and fits every subset. The two batch sizes also differ in encoder and LR
-   (0.05 vs 0.2), so fewer updates plausibly contributed to the gap (65.9% vs
-   81.1% at 10%), but these runs cannot show how much. Keep them as the results
-   of the agreed recipe and do not claim that larger batches hurt fine-tuning
-   without an update-matched follow-up. The same rule applies to every method,
-   so comparisons between methods at the same batch stay fair.
-3. **Late-checkpoint linear evaluations hit the 100-epoch cap still learning.**
-   The epoch-1,000 probe (batch 256) started at chance loss (2.29) and ended at
-   loss 1.31 and 56.7% training accuracy with no LR drop. The epoch-300 probe
-   ended at loss 0.78 and 71.7% training accuracy. How much of the epoch-1,000
-   gap is optimization is not yet known (to-do 4).
-4. **The random-init control uses a different LR** (0.001 vs 0.1) with
-   batch-norm recalibration. Report it as a floor, not a same-recipe comparison.
-5. **ResNet-50 is weaker than ResNet-20 at 1%.** The ResNet-20 fine-tune reached
-   52.9% at 1% labels; ResNet-50 at batch 256 reaches 41.8%. The recipes differ
-   (ResNet-20 used batch 128, LR 0.1, weight decay and cosine decay), so treat
-   this as a cross-check only.
+![F3 · RotNet rotation test accuracy rises while class linear-evaluation accuracy falls over pretraining](../results/r50/figures/r50_rotnet_pretext.png)
 
-### ResNet-20 study (complete, supplementary)
+**F3.** Pretext task vs downstream task (RotNet paper Figure 5a format).
+Rotation accuracy keeps rising to 96% while SGD linear evaluation falls after
+epoch 500. [PDF](../results/r50/figures/r50_rotnet_pretext.pdf)
 
-The earlier [ResNet-20 study](../results/rotnet/README.md) is the only RotNet
-run that matches Figure B.7's error bars. It used five batch sizes × three
-learning rates with ten checkpoints each (150 probes). Its designated encoder
-reached 65.97% linear top-1, against 34.25% for random init. In Part 2, the only
-large gain from RotNet fine-tuning over supervised training was at 1% labels
-(52.94% vs 42.02%, +10.92). RotNet also led at 8% (+0.32) and 20% (+0.48), and
-trailed at 5%, 10% and 100%; those margins are within single-seed noise.
+There are two possible explanations: the late features lost class information,
+or the SGD probe cannot use them. The ablation (job 62694976) re-probes all 20
+saved encoders without new pretraining:
 
-## Tables and figures to make
+- **Converged probe:** a multinomial logistic regression fitted with full-batch
+  L-BFGS on standardized frozen features (no augmentation, L2 1e-3, converged
+  in under 700 iterations at every checkpoint). It is run on `layer4` (what
+  linear evaluation uses) and on `layer3`.
+- **Longer SGD:** the shared linear evaluation rerun with a 300-epoch cap
+  instead of 100 (batch 256, epochs 300 and 1,000).
 
-Main report items come first, then supplementary items. "Data" names the source
-file; ✅ made, ⬜ to make.
+![F4 · SGD linear evaluation drops late in pretraining while converged probes on layer4 and layer3 stay flat](../results/r50/figures/r50_probe_diagnostic.png)
 
-| # | Item | Matches | Content and format | Data | Status |
-|---|---|---|---|---|---|
-| F1 | Linear accuracy vs pretraining epoch, by batch size | SimCLR Figure B.7 | Grouped bars, x = epochs 100–1,000, one bar per batch size (256, 1024), y = linear top-1. One panel per method (RotNet, SimCLR, SimSiam) on a shared y axis, with the random-init control as a dashed line. ResNet-50 has one LR per batch, so no error bars: say so in the caption | `results/r50/linear.csv` + SimCLR and SimSiam equivalents | ✅ RotNet panel [made](../results/r50/figures/r50_figure_b7.png); other panels appear when their rows are added |
-| T1 | Limited-label table | SimCLR Table 7 / B.4 | Rows: supervised baseline, RotNet, SimCLR, SimSiam × batch 256 and 1024. Columns: 1%, 3%, 5%, 10% fine-tune top-1, and 100% linear evaluation. Top-1 as in B.4. Mark the best per column. The skeleton is already in the [plan](experiments.md#planned-results-table) | `results/r50/finetune.csv`, `linear.csv`, supervised results from Pengyu | ⚠️ RotNet rows filled, other rows waiting |
-| F2 | Test top-1 vs label fraction | SimCLR Table 7 as a plot; RotNet paper Figure 5b | x = label fraction (1, 3, 5, 10%, log scale), y = test top-1. One line per method plus the supervised baseline. Panels or line styles for batch 256 and 1024. Directly answers "is pretraining better with limited labels?" | Same as T1 | ✅ RotNet lines [made](../results/r50/figures/r50_label_fraction.png); needs the supervised line |
-| T2 | B.9 headline comparison | SimCLR B.9 text (94.0% vs 95.1%) | Linear top-1 per method at batch 1024 vs the supervised ResNet-50 on 100% labels. Use the prespecified epoch 1,000 as the main number; the highest observed checkpoint may be shown beside it, labelled as chosen post hoc on test accuracy | `linear.csv` + supervised 100% | ⬜ waits on supervised 100% |
-| F3 | Pretext vs downstream accuracy over training | RotNet paper Figure 5a | x = pretraining epoch. Lines: rotation test top-1 and class linear top-1, for both batch sizes. Shows finding 1, RotNet's main contrast with SimCLR | `results/r50/pretrain/*.out` + `linear.csv` | ✅ [made](../results/r50/figures/r50_rotnet_pretext.png) |
-| T3 | Compute | Plan, "measured compute" | Per method and batch: GPU type, seconds per epoch, optimizer steps, GPU hours for pretraining and downstream | Pretraining logs, `train_seconds` in the CSVs | ⬜ RotNet numbers above |
-| S1 | ResNet-20 Figure B.7 reproduction | SimCLR Figure B.7 with error bars | 5 batch sizes × 3 LRs, mean ± sd across LRs | `results/rotnet/rotnet_figure_b7_summary.csv` | ✅ [made](../results/rotnet/rotnet_figure_b7.png) |
-| S2 | ResNet-20 label-fraction comparison | RotNet paper Figure 5b | RotNet fine-tune, supervised, frozen probe at 1–100% | `results/rotnet/rotnet_part2_summary.csv` | ✅ [made](../results/rotnet/rotnet_part2_label_fraction.png) |
-| S3 | Fine-tune training curves, batch 256 vs 1024 | Supports caveat 2 | Training loss and monitored test accuracy per epoch | Downstream Slurm logs on DCC | ⬜ optional |
+**F4.** The same frozen encoders measured three ways. The converged probes stay
+flat or rise while SGD linear evaluation falls.
+[PDF](../results/r50/figures/r50_probe_diagnostic.pdf)
 
-F1, T1 and F2 answer the two required experiments, so they belong in the main
-report and on the poster. T2 and F3 carry the RotNet-vs-SimCLR contrast. T3 and
-S1–S3 can go in the supplementary material.
+| Test top-1 (%) | 256 · ep. 300 | 256 · ep. 1000 | 1024 · ep. 500 | 1024 · ep. 1000 |
+|---|---:|---:|---:|---:|
+| SGD linear evaluation, 100-epoch cap (shared recipe) | 72.1 | 54.2 | 72.3 | 53.8 |
+| SGD linear evaluation, 300-epoch cap | 72.2 | 59.0 | — | — |
+| Converged probe, standardized `layer4` | 82.3 | 81.9 | 82.4 | 81.4 |
+| Converged probe, standardized `layer3` | 87.1 | 88.3 | 86.9 | 88.7 |
+| `layer4` dimensions constant on every training image | 1.3% | 37.1% | 10.5% | 27.4% |
 
-### Points for the RotNet-vs-SimCLR discussion
+**Result: the features keep their class information. The drop comes from the
+SGD probe.**
 
-| Question | RotNet evidence |
+- With a converged probe, epoch-1,000 `layer4` is within 0.4 (batch 256) and
+  1.0 (batch 1024) points of the same probe at the peak SGD checkpoint. Under
+  the recipe, the same comparison is an 18-point drop.
+- A longer SGD budget recovers only 4.8 points. The run stopped on its plateau
+  rule at epoch 199 with training loss still 1.16, so the 100-epoch cap is not
+  the main cause.
+- Late pretraining leaves a growing share of `layer4` dimensions dead (up to
+  37%). That fits a harder SGD problem on unstandardized features, but it does
+  not prove the cause. The SGD probe also differs in augmentation and schedule,
+  and those factors are not isolated.
+- `layer3` beats `layer4` and keeps improving. The last stage specializes in
+  rotation, which matches RotNet's finding that earlier blocks transfer better
+  (Gidaris et al., Table 1).
+- **Reporting rule:** the main tables keep the shared-recipe numbers, which are
+  identical for every method. This ablation qualifies them. It also shows that
+  fine-tuning starts from an encoder that has not degraded.
+
+## Conclusions for the RotNet-vs-SimCLR discussion
+
+| Question | RotNet answer |
 |---|---|
-| Does longer pretraining help? | Not under our linear-evaluation recipe: accuracy is highest at epoch 300–500 and falls by epoch 1,000 (F1, F3); the cause is open. SimCLR improves with epochs in Figure B.7 |
-| Does batch size matter? | Little for RotNet: 256 and 1024 stay within 1 point through epoch 400 and within 3 points after, reach the same 72% peak, and both end at 54%. Batch 1024 declines later (71.1% at epoch 700 vs 68.7%). RotNet has no negatives, while SimCLR's negatives grow with batch size |
-| Does pretraining help with few labels? | Needs the supervised baseline (T1, F2). On ResNet-20, the only large gain was at 1% labels (+10.9 points) |
-| Linear evaluation vs fine-tuning | Fine-tuning at 10% labels (81.1%) beats every frozen linear evaluation on all labels (at most 72.3%): letting every layer adapt matters more than label count here |
+| Does longer pretraining help? | Not under the shared linear evaluation (peak at epoch 300–500). A converged probe is flat for `layer4` and rising for `layer3`. SimCLR rises with epochs in Figure B.7 |
+| Does batch size matter? | Hardly: within 3 points everywhere, with the same peak. RotNet has no negatives, while SimCLR's negatives grow with the batch |
+| Does pretraining help with few labels? | Waits on the supervised baseline (T1, F2). On ResNet-20, RotNet gained 10.9 points at 1% labels |
+| Linear evaluation vs fine-tuning? | Fine-tuning with 10% of the labels (81.1%) beats every SGD linear evaluation on all labels. This is consistent with a rotation-specific final block that benefits from adapting |
 
-## RotNet to-do
+## Caveats (for the report and Q&A)
 
-1. ✅ `scripts/plot_r50.py` makes F1, F2 and F3 (PNG and PDF) in
-   `results/r50/figures/`. Rerun it after merging SimCLR, SimSiam and supervised
-   rows (with `method` set to `simclr`, `simsiam` or `supervised`) into
-   `linear.csv` and `finetune.csv`; their panels and lines are added
-   automatically. It needs Matplotlib.
-2. Get the supervised baseline results from Pengyu for T1, F2 and T2.
-3. Decide as a team whether to keep the 100-epoch cap for batch-1024 fine-tunes
-   (caveat 2). If it changes, rerun all methods' batch-1024 fine-tunes, including
-   RotNet's 4 runs (10 GPU minutes at the current cap; a cap of about 475 epochs to match
-   batch 256's 1,900 steps would take about 50).
-4. ⏳ **Probe diagnostic, job 62694976** ([script](../scripts/slurm/r50_probe_diag.sbatch)),
-   to decide the cause of finding 1 without new pretraining:
-   - Task 0 fits a logistic regression with L-BFGS, to convergence, on
-     standardized frozen features of all 20 checkpoints, for both the final stage
-     (`layer4`, what the linear evaluation uses) and `layer3`. It also records
-     feature norms. Output: `results/r50/diagnostics/lbfgs.csv`.
-   - Tasks 1 and 2 rerun the SGD linear evaluation for batch 256, epochs 300 and
-     1,000, with a 300-epoch cap instead of 100 and the recipe otherwise unchanged.
+1. **Single seed, one LR per batch size:** no error bars on ResNet-50. The
+   ResNet-20 study (supplementary) has the error bars.
+2. **Batch-1024 fine-tunes are update-limited:** 4 steps per epoch. The 1% run
+   stopped at epoch 77 (308 updates); the others hit the cap at 400 updates
+   with loss still falling. Batch 256 gets 1,900 updates.
+3. **The random-init control uses LR 0.001 with batch-norm recalibration**,
+   because LR 0.1 diverged. Treat it as a floor, not a same-recipe comparison.
+4. **The best-checkpoint numbers were chosen on test accuracy.** The
+   prespecified main number is epoch 1,000.
+5. **Converged-probe accuracy is not comparable in absolute terms** to the
+   recipe (standardized features, no augmentation, fitted to convergence).
+   Compare trends only.
+6. **ResNet-50 is below ResNet-20 at 1% labels** (41.8% vs 52.9%). The recipes
+   differ, so this is only a cross-check.
 
-   If the epoch-1,000 `layer4` features stay well below epoch 300 once fully
-   optimized, the features really lost class information (and `layer3` shows
-   whether earlier stages kept it). If the gap closes, the drop is mostly
-   optimization, and the report should say so.
-5. Write the RotNet method and results sections, and add RotNet's part of the
-   AI disclosure.
+## Compute (T3)
+
+| Stage | Batch 256 | Batch 1024 | GPU |
+|---|---|---|---|
+| Pretraining, 1,000 epochs | 195 steps/epoch · 99 s/epoch · 24.8 h | 48 steps/epoch (× 4 sub-batches) · 82 s/epoch · 20.4 h | RTX A5000 |
+| Linear evaluation, 10 checkpoints | 1.9 h | 1.9 h | RTX A5000 / RTX 5000 Ada |
+| Fine-tuning, 4 label fractions | 0.24 h | 0.17 h | RTX 5000 / 6000 Ada |
+
+With the random-init control (0.07 h) and the ablation (0.75 h), the total is
+about **50 GPU hours**.
+
+## Figure and table plan
+
+| # | Item | Answers | Poster | Report | Status |
+|---|---|---|:---:|:---:|---|
+| F1 | Linear top-1 vs epoch by batch size | Req. 2 · Figure B.7 | ✓ | Main | ✅ RotNet panel; SimCLR and SimSiam panels appear when their rows are merged |
+| T1 | Limited-label table | Req. 3 · Table 7 / B.4 | ✓ | Main | ⚠️ RotNet rows filled |
+| F2 | Top-1 vs label fraction | Req. 3 · Table 7 as a plot | ✓ | Main | ✅ RotNet lines; needs supervised |
+| F4 | Probe ablation | Req. 4 · explains the RotNet-vs-SimCLR contrast | ✓ | Main | ✅ |
+| F3 | Pretext vs downstream over training | Req. 4 · RotNet Figure 5a | — | Main or supplementary | ✅ |
+| T2 | Linear top-1 vs supervised on 100% labels | B.9 headline (94.0 vs 95.1) | — | Main | ⏳ waits on supervised 100% |
+| T3 | Compute | Plan | — | Supplementary | ✅ above |
+| S1, S2 | ResNet-20 Figure B.7 with error bars; label-fraction comparison | Robustness | — | Supplementary | ✅ [S1](../results/rotnet/rotnet_figure_b7.png) · [S2](../results/rotnet/rotnet_part2_label_fraction.png) |
+| S3 | Fine-tune training curves, batch 256 vs 1024 | Caveat 2 | — | Supplementary | ⬜ optional |
+
+Requirements (topic list, Project 4): **2** reproduce Figure B.7 with linear
+evaluation, **3** the Section 6 / Table 7 limited-label study against a
+supervised baseline, **4** compare RotNet with SimCLR on both experiments.
+
+## Supplementary · ResNet-20 study
+
+The [ResNet-20 study](../results/rotnet/README.md) ran five batch sizes × three
+LRs, with ten checkpoints each (150 probes), so it is the RotNet result with
+Figure B.7-style error bars. Its designated encoder reached 65.97% linear top-1,
+against 34.25% for random init. In the label study, RotNet fine-tuning beat
+supervised training by 10.9 points at 1% labels (52.9% vs 42.0%). The margins
+at 5–100% were within ±2 points, which is single-seed noise.
+
+## Data and reproduction
+
+| What | Where |
+|---|---|
+| Linear and fine-tune results | [linear.csv](../results/r50/linear.csv) · [finetune.csv](../results/r50/finetune.csv) |
+| Pretraining logs (job 62403214) | [results/r50/pretrain/](../results/r50/pretrain/) |
+| Ablation (job 62694976) | [lbfgs.csv](../results/r50/diagnostics/lbfgs.csv) · [300-epoch SGD](../results/r50/diagnostics/sgd300/) · [logs](../results/r50/diagnostics/logs/) · [script](../scripts/probe_diagnostic.py) · [sbatch](../scripts/slurm/r50_probe_diag.sbatch) |
+| Figures F1–F4 | `python scripts/plot_r50.py` (needs Matplotlib). Rerun it after merging other methods' rows (`method` = `simclr`, `simsiam` or `supervised`) into the CSVs |
+
+## To-do
+
+1. Get the supervised results from Pengyu, merge them, and rerun
+   `plot_r50.py` (T1, F2, T2).
+2. Team decision: keep the 100-epoch cap for batch-1024 fine-tunes, or rerun
+   every method update-matched (about 50 GPU minutes for RotNet's 4 runs).
+3. Suggested: run the same converged probe on the SimCLR and SimSiam encoders
+   (about 10 GPU minutes per 20 checkpoints), so F4 compares methods.
+4. Write the RotNet method, results and ablation sections, plus RotNet's part of
+   the AI disclosure.
+5. Optional: S3.

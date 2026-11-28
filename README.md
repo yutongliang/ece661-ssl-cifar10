@@ -8,7 +8,7 @@ study below used ResNet-20.
 
 | Work | Status |
 |---|---|
-| ResNet-50 · Main comparison at batch 256 and 1024 | Planned; RotNet code changes and GPU pilot next |
+| ResNet-50 · Main comparison at batch 256 and 1024 | RotNet complete (31 runs plus a probe ablation): [results](docs/RotNet.md). SimCLR, SimSiam and the supervised baseline are in progress ([checklist](docs/experiments.md#run-checklist)) |
 | ResNet-20 · Batch size and pretraining duration | RotNet complete with 15 pretraining runs and 150 frozen probes. The designated RotNet checkpoint scored **65.97%** CIFAR-10 top-1. SimCLR is planned. |
 | ResNet-20 · Learning with 1%–100% of the labels | RotNet and supervised baseline complete at 1, 5, 8, 10, 20, and 100%. RotNet fine-tuning beats training from scratch by **10.9 points at 1%** and is within 2 points from 5% on. SimCLR and SimSiam trainers are still needed in this checkout. |
 
@@ -16,7 +16,8 @@ study below used ResNet-20.
 
 | I want to… | Go to |
 |---|---|
-| See the RotNet plots, scores, or original logs | [Results](results/rotnet/README.md) |
+| See the ResNet-50 RotNet results and figures | [RotNet results](docs/RotNet.md) |
+| See the ResNet-20 RotNet plots, scores, or original logs | [ResNet-20 results](results/rotnet/README.md) |
 | Understand what we compare and why | [Experiment plan](docs/experiments.md) |
 | Submit or monitor a GPU job | [DCC guide](docs/slurm.md) |
 | Find the papers or course documents | [References](docs/references/README.md) |

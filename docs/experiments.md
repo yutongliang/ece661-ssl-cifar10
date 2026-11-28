@@ -121,7 +121,7 @@ version of Table 7.
 
 - **1%–10%:** the whole network is fine-tuned. For the supervised rows, the same network is trained from random weights.
 - **100% (linear only):** frozen encoder plus a linear classifier trained on all labels, the epoch-1,000 point of Figure B.7.
-- **RotNet (complete, 2026-11-25):** [linear.csv](../results/r50/linear.csv) and [finetune.csv](../results/r50/finetune.csv). Linear accuracy peaks mid-training (72.1% at epoch 300 for batch 256; 72.3% at epoch 500 for batch 1024) and falls to the epoch-1,000 values above. The random-init control reaches 24.8% (batch-norm recalibrated, LR 0.001).
+- **RotNet (complete, 2026-11-25):** [linear.csv](../results/r50/linear.csv) and [finetune.csv](../results/r50/finetune.csv). Linear accuracy peaks mid-training (72.1% at epoch 300 for batch 256; 72.3% at epoch 500 for batch 1024) and falls to the epoch-1,000 values above. A converged probe on standardized features shows no such drop (81.9% and 81.4% at epoch 1,000), so the decline comes from the SGD probe, not lost class information ([ablation](RotNet.md#ablation--why-does-linear-accuracy-fall-late-in-pretraining)). The random-init control reaches 24.8% (batch-norm recalibrated, LR 0.001).
 - **Supervised rows at 100%:** there is no pretrained encoder to freeze, so the cell is empty. The supervised network trained end to end on all labels (B.9's reference, 95.1% in the paper) is reported beside the table.
 
 | Owner | Runs |

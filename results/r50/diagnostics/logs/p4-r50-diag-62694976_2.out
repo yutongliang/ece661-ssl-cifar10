@@ -1,0 +1,204 @@
+Node: dcc-core-gpu-ferc-s-aa32-9 | diag task 2 | restart 0
+GPU: NVIDIA RTX 5000 Ada Generation | 29.5 GiB
+linear_eval | method=rotnet | arch=resnet50 | fraction=1.0 | batch=256 (x1 sub-batches) | lr=0.1 | device=cuda | 195 steps/epoch
+epoch   1 | lr 0.1 | loss 2.2904 | train acc 0.1259
+epoch   2 | lr 0.1 | loss 2.2442 | train acc 0.1897
+epoch   3 | lr 0.1 | loss 2.2011 | train acc 0.2299
+epoch   4 | lr 0.1 | loss 2.1601 | train acc 0.2613
+epoch   5 | lr 0.1 | loss 2.1242 | train acc 0.2881
+epoch   6 | lr 0.1 | loss 2.0894 | train acc 0.3136
+epoch   7 | lr 0.1 | loss 2.0569 | train acc 0.3344
+epoch   8 | lr 0.1 | loss 2.0273 | train acc 0.3429
+epoch   9 | lr 0.1 | loss 1.9998 | train acc 0.3606
+epoch  10 | lr 0.1 | loss 1.9732 | train acc 0.3754 | test acc 0.4149 (monitor only)
+epoch  11 | lr 0.1 | loss 1.9489 | train acc 0.3874
+epoch  12 | lr 0.1 | loss 1.9256 | train acc 0.3970
+epoch  13 | lr 0.1 | loss 1.9047 | train acc 0.4030
+epoch  14 | lr 0.1 | loss 1.8840 | train acc 0.4049
+epoch  15 | lr 0.1 | loss 1.8654 | train acc 0.4121
+epoch  16 | lr 0.1 | loss 1.8456 | train acc 0.4249
+epoch  17 | lr 0.1 | loss 1.8287 | train acc 0.4284
+epoch  18 | lr 0.1 | loss 1.8117 | train acc 0.4355
+epoch  19 | lr 0.1 | loss 1.7951 | train acc 0.4427
+epoch  20 | lr 0.1 | loss 1.7798 | train acc 0.4441 | test acc 0.4209 (monitor only)
+epoch  21 | lr 0.1 | loss 1.7644 | train acc 0.4477
+epoch  22 | lr 0.1 | loss 1.7517 | train acc 0.4489
+epoch  23 | lr 0.1 | loss 1.7376 | train acc 0.4602
+epoch  24 | lr 0.1 | loss 1.7244 | train acc 0.4629
+epoch  25 | lr 0.1 | loss 1.7115 | train acc 0.4674
+epoch  26 | lr 0.1 | loss 1.7011 | train acc 0.4658
+epoch  27 | lr 0.1 | loss 1.6873 | train acc 0.4709
+epoch  28 | lr 0.1 | loss 1.6765 | train acc 0.4754
+epoch  29 | lr 0.1 | loss 1.6658 | train acc 0.4754
+epoch  30 | lr 0.1 | loss 1.6558 | train acc 0.4794 | test acc 0.5069 (monitor only)
+epoch  31 | lr 0.1 | loss 1.6454 | train acc 0.4785
+epoch  32 | lr 0.1 | loss 1.6351 | train acc 0.4862
+epoch  33 | lr 0.1 | loss 1.6271 | train acc 0.4856
+epoch  34 | lr 0.1 | loss 1.6177 | train acc 0.4933
+epoch  35 | lr 0.1 | loss 1.6076 | train acc 0.4951
+epoch  36 | lr 0.1 | loss 1.5985 | train acc 0.4952
+epoch  37 | lr 0.1 | loss 1.5907 | train acc 0.4944
+epoch  38 | lr 0.1 | loss 1.5822 | train acc 0.5008
+epoch  39 | lr 0.1 | loss 1.5751 | train acc 0.5013
+epoch  40 | lr 0.1 | loss 1.5655 | train acc 0.5089 | test acc 0.4625 (monitor only)
+epoch  41 | lr 0.1 | loss 1.5587 | train acc 0.5043
+epoch  42 | lr 0.1 | loss 1.5507 | train acc 0.5067
+epoch  43 | lr 0.1 | loss 1.5446 | train acc 0.5117
+epoch  44 | lr 0.1 | loss 1.5377 | train acc 0.5113
+epoch  45 | lr 0.1 | loss 1.5307 | train acc 0.5109
+epoch  46 | lr 0.1 | loss 1.5229 | train acc 0.5160
+epoch  47 | lr 0.1 | loss 1.5186 | train acc 0.5148
+epoch  48 | lr 0.1 | loss 1.5105 | train acc 0.5172
+epoch  49 | lr 0.1 | loss 1.5049 | train acc 0.5213
+epoch  50 | lr 0.1 | loss 1.4992 | train acc 0.5196 | test acc 0.5205 (monitor only)
+epoch  51 | lr 0.1 | loss 1.4929 | train acc 0.5241
+epoch  52 | lr 0.1 | loss 1.4865 | train acc 0.5220
+epoch  53 | lr 0.1 | loss 1.4815 | train acc 0.5225
+epoch  54 | lr 0.1 | loss 1.4760 | train acc 0.5227
+epoch  55 | lr 0.1 | loss 1.4717 | train acc 0.5295
+epoch  56 | lr 0.1 | loss 1.4660 | train acc 0.5264
+epoch  57 | lr 0.1 | loss 1.4600 | train acc 0.5276
+epoch  58 | lr 0.1 | loss 1.4546 | train acc 0.5325
+epoch  59 | lr 0.1 | loss 1.4499 | train acc 0.5355
+epoch  60 | lr 0.1 | loss 1.4452 | train acc 0.5347 | test acc 0.5149 (monitor only)
+epoch  61 | lr 0.1 | loss 1.4416 | train acc 0.5360
+epoch  62 | lr 0.1 | loss 1.4367 | train acc 0.5337
+epoch  63 | lr 0.1 | loss 1.4316 | train acc 0.5374
+epoch  64 | lr 0.1 | loss 1.4275 | train acc 0.5386
+epoch  65 | lr 0.1 | loss 1.4228 | train acc 0.5413
+epoch  66 | lr 0.1 | loss 1.4190 | train acc 0.5366
+epoch  67 | lr 0.1 | loss 1.4142 | train acc 0.5400
+epoch  68 | lr 0.1 | loss 1.4101 | train acc 0.5430
+epoch  69 | lr 0.1 | loss 1.4061 | train acc 0.5405
+epoch  70 | lr 0.1 | loss 1.4014 | train acc 0.5444 | test acc 0.5161 (monitor only)
+epoch  71 | lr 0.1 | loss 1.3986 | train acc 0.5415
+epoch  72 | lr 0.1 | loss 1.3949 | train acc 0.5428
+epoch  73 | lr 0.1 | loss 1.3908 | train acc 0.5488
+epoch  74 | lr 0.1 | loss 1.3876 | train acc 0.5443
+epoch  75 | lr 0.1 | loss 1.3851 | train acc 0.5456
+epoch  76 | lr 0.1 | loss 1.3798 | train acc 0.5469
+epoch  77 | lr 0.1 | loss 1.3745 | train acc 0.5507
+epoch  78 | lr 0.1 | loss 1.3729 | train acc 0.5495
+epoch  79 | lr 0.1 | loss 1.3684 | train acc 0.5483
+epoch  80 | lr 0.1 | loss 1.3643 | train acc 0.5568 | test acc 0.5603 (monitor only)
+epoch  81 | lr 0.1 | loss 1.3611 | train acc 0.5551
+epoch  82 | lr 0.1 | loss 1.3579 | train acc 0.5555
+epoch  83 | lr 0.1 | loss 1.3557 | train acc 0.5515
+epoch  84 | lr 0.1 | loss 1.3520 | train acc 0.5552
+epoch  85 | lr 0.1 | loss 1.3503 | train acc 0.5560
+epoch  86 | lr 0.1 | loss 1.3455 | train acc 0.5560
+epoch  87 | lr 0.1 | loss 1.3432 | train acc 0.5532
+epoch  88 | lr 0.1 | loss 1.3399 | train acc 0.5538
+epoch  89 | lr 0.1 | loss 1.3374 | train acc 0.5581
+epoch  90 | lr 0.1 | loss 1.3337 | train acc 0.5591 | test acc 0.5408 (monitor only)
+epoch  91 | lr 0.1 | loss 1.3306 | train acc 0.5622
+epoch  92 | lr 0.1 | loss 1.3283 | train acc 0.5592
+epoch  93 | lr 0.1 | loss 1.3253 | train acc 0.5614
+epoch  94 | lr 0.1 | loss 1.3230 | train acc 0.5619
+epoch  95 | lr 0.1 | loss 1.3194 | train acc 0.5648
+epoch  96 | lr 0.1 | loss 1.3181 | train acc 0.5637
+epoch  97 | lr 0.1 | loss 1.3141 | train acc 0.5646
+epoch  98 | lr 0.1 | loss 1.3123 | train acc 0.5625
+epoch  99 | lr 0.1 | loss 1.3090 | train acc 0.5640
+epoch 100 | lr 0.1 | loss 1.3068 | train acc 0.5674 | test acc 0.5423 (monitor only)
+epoch 101 | lr 0.1 | loss 1.3041 | train acc 0.5681
+epoch 102 | lr 0.1 | loss 1.3004 | train acc 0.5717
+epoch 103 | lr 0.1 | loss 1.3004 | train acc 0.5681
+epoch 104 | lr 0.1 | loss 1.2974 | train acc 0.5667
+epoch 105 | lr 0.1 | loss 1.2938 | train acc 0.5677
+epoch 106 | lr 0.1 | loss 1.2915 | train acc 0.5732
+epoch 107 | lr 0.1 | loss 1.2906 | train acc 0.5709
+epoch 108 | lr 0.1 | loss 1.2862 | train acc 0.5717
+epoch 109 | lr 0.1 | loss 1.2851 | train acc 0.5715
+epoch 110 | lr 0.1 | loss 1.2837 | train acc 0.5715 | test acc 0.5621 (monitor only)
+epoch 111 | lr 0.1 | loss 1.2817 | train acc 0.5735
+epoch 112 | lr 0.1 | loss 1.2804 | train acc 0.5710
+epoch 113 | lr 0.1 | loss 1.2773 | train acc 0.5708
+epoch 114 | lr 0.1 | loss 1.2752 | train acc 0.5754
+epoch 115 | lr 0.1 | loss 1.2725 | train acc 0.5732
+epoch 116 | lr 0.1 | loss 1.2703 | train acc 0.5756
+epoch 117 | lr 0.1 | loss 1.2667 | train acc 0.5764
+epoch 118 | lr 0.1 | loss 1.2658 | train acc 0.5787
+epoch 119 | lr 0.1 | loss 1.2629 | train acc 0.5801
+epoch 120 | lr 0.1 | loss 1.2631 | train acc 0.5754 | test acc 0.5675 (monitor only)
+epoch 121 | lr 0.1 | loss 1.2603 | train acc 0.5752
+epoch 122 | lr 0.1 | loss 1.2573 | train acc 0.5804
+epoch 123 | lr 0.1 | loss 1.2572 | train acc 0.5767
+epoch 124 | lr 0.1 | loss 1.2537 | train acc 0.5795
+epoch 125 | lr 0.1 | loss 1.2528 | train acc 0.5795
+epoch 126 | lr 0.1 | loss 1.2509 | train acc 0.5753
+epoch 127 | lr 0.1 | loss 1.2491 | train acc 0.5810
+epoch 128 | lr 0.1 | loss 1.2467 | train acc 0.5775
+epoch 129 | lr 0.1 | loss 1.2436 | train acc 0.5839
+epoch 130 | lr 0.1 | loss 1.2428 | train acc 0.5823 | test acc 0.5607 (monitor only)
+epoch 131 | lr 0.1 | loss 1.2425 | train acc 0.5822
+epoch 132 | lr 0.1 | loss 1.2399 | train acc 0.5818
+epoch 133 | lr 0.1 | loss 1.2365 | train acc 0.5844
+epoch 134 | lr 0.1 | loss 1.2368 | train acc 0.5798
+epoch 135 | lr 0.1 | loss 1.2357 | train acc 0.5805
+epoch 136 | lr 0.1 | loss 1.2337 | train acc 0.5842
+epoch 137 | lr 0.1 | loss 1.2308 | train acc 0.5848
+epoch 138 | lr 0.1 | loss 1.2306 | train acc 0.5839
+epoch 139 | lr 0.1 | loss 1.2280 | train acc 0.5846
+epoch 140 | lr 0.1 | loss 1.2273 | train acc 0.5849 | test acc 0.5607 (monitor only)
+epoch 141 | lr 0.1 | loss 1.2240 | train acc 0.5847
+epoch 142 | lr 0.1 | loss 1.2240 | train acc 0.5852
+epoch 143 | lr 0.1 | loss 1.2221 | train acc 0.5841
+epoch 144 | lr 0.1 | loss 1.2201 | train acc 0.5864
+epoch 145 | lr 0.1 | loss 1.2186 | train acc 0.5846
+epoch 146 | lr 0.1 | loss 1.2174 | train acc 0.5883
+epoch 147 | lr 0.1 | loss 1.2145 | train acc 0.5895
+epoch 148 | lr 0.1 | loss 1.2145 | train acc 0.5898
+epoch 149 | lr 0.1 | loss 1.2126 | train acc 0.5877
+epoch 150 | lr 0.1 | loss 1.2112 | train acc 0.5887 | test acc 0.5732 (monitor only)
+epoch 151 | lr 0.1 | loss 1.2101 | train acc 0.5869
+epoch 152 | lr 0.1 | loss 1.2078 | train acc 0.5904
+epoch 153 | lr 0.1 | loss 1.2068 | train acc 0.5895
+epoch 154 | lr 0.1 | loss 1.2047 | train acc 0.5896
+epoch 155 | lr 0.1 | loss 1.2037 | train acc 0.5905
+epoch 156 | lr 0.1 | loss 1.2024 | train acc 0.5918
+epoch 157 | lr 0.1 | loss 1.2018 | train acc 0.5911
+epoch 158 | lr 0.1 | loss 1.2005 | train acc 0.5896
+epoch 159 | lr 0.1 | loss 1.1996 | train acc 0.5906
+epoch 160 | lr 0.1 | loss 1.1982 | train acc 0.5892 | test acc 0.5719 (monitor only)
+epoch 161 | lr 0.1 | loss 1.1961 | train acc 0.5909
+epoch 162 | lr 0.1 | loss 1.1942 | train acc 0.5909
+epoch 163 | lr 0.1 | loss 1.1938 | train acc 0.5906
+epoch 164 | lr 0.1 | loss 1.1924 | train acc 0.5924
+epoch 165 | lr 0.1 | loss 1.1905 | train acc 0.5937
+epoch 166 | lr 0.1 | loss 1.1897 | train acc 0.5916
+epoch 167 | lr 0.1 | loss 1.1876 | train acc 0.5927
+epoch 168 | lr 0.1 | loss 1.1864 | train acc 0.5950
+epoch 169 | lr 0.1 | loss 1.1860 | train acc 0.5951
+epoch 170 | lr 0.1 | loss 1.1848 | train acc 0.5958 | test acc 0.5715 (monitor only)
+epoch 171 | lr 0.1 | loss 1.1836 | train acc 0.5938
+epoch 172 | lr 0.1 | loss 1.1827 | train acc 0.5948
+epoch 173 | lr 0.1 | loss 1.1823 | train acc 0.5922
+epoch 174 | lr 0.1 | loss 1.1784 | train acc 0.5971
+epoch 175 | lr 0.1 | loss 1.1783 | train acc 0.5954
+epoch 176 | lr 0.1 | loss 1.1771 | train acc 0.5973
+epoch 177 | lr 0.1 | loss 1.1763 | train acc 0.5955
+epoch 178 | lr 0.1 | loss 1.1741 | train acc 0.5966
+epoch 179 | lr 0.1 | loss 1.1730 | train acc 0.5955
+epoch 180 | lr 0.1 | loss 1.1723 | train acc 0.5957 | test acc 0.5812 (monitor only)
+epoch 181 | lr 0.1 | loss 1.1705 | train acc 0.5952
+epoch 182 | lr 0.1 | loss 1.1692 | train acc 0.5975
+epoch 183 | lr 0.1 | loss 1.1688 | train acc 0.5973
+epoch 184 | lr 0.1 | loss 1.1678 | train acc 0.5976
+epoch 185 | lr 0.1 | loss 1.1663 | train acc 0.5999
+epoch 186 | lr 0.1 | loss 1.1655 | train acc 0.5983
+epoch 187 | lr 0.1 | loss 1.1640 | train acc 0.5979
+epoch 188 | lr 0.1 | loss 1.1643 | train acc 0.5979 | drop
+epoch 189 | lr 0.01 | loss 1.1566 | train acc 0.6098
+epoch 190 | lr 0.01 | loss 1.1561 | train acc 0.6101 | test acc 0.5899 (monitor only)
+epoch 191 | lr 0.01 | loss 1.1554 | train acc 0.6100
+epoch 192 | lr 0.01 | loss 1.1579 | train acc 0.6090
+epoch 193 | lr 0.01 | loss 1.1555 | train acc 0.6097
+epoch 194 | lr 0.01 | loss 1.1570 | train acc 0.6078
+epoch 195 | lr 0.01 | loss 1.1562 | train acc 0.6108
+epoch 196 | lr 0.01 | loss 1.1560 | train acc 0.6097
+epoch 197 | lr 0.01 | loss 1.1560 | train acc 0.6093
+epoch 198 | lr 0.01 | loss 1.1571 | train acc 0.6093
+epoch 199 | lr 0.01 | loss 1.1557 | train acc 0.6105 | stop
+final | stopped at epoch 199 (plateau) | test top-1 0.5901 | test top-3 0.8962
+Wrote results/r50/diagnostics/sgd300/rotnet_r50_b256_lr0p1_seed0/epoch1000/result.json
