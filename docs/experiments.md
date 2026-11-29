@@ -13,7 +13,7 @@ CIFAR-10, so every method shares that encoder. The completed
 
 ### Run checklist
 
-Every run the plan needs, 101 in total. Each cell is one run: ✅ done, ⬜ to do.
+Every run the plan needs, 101 in total. Each cell is one run: ✅ done, 🔄 running, ⬜ to do.
 Tick a cell when its run finishes. Seed 0 throughout.
 
 **1 · Pretraining** (6 runs, 1,000 epochs, encoder saved every 100 epochs)
@@ -21,8 +21,8 @@ Tick a cell when its run finishes. Seed 0 throughout.
 | Method | Owner | Batch 256 | Batch 1024 |
 |---|---|:---:|:---:|
 | RotNet | Teresa | ✅ | ✅ |
-| SimCLR | Pengyu | ⬜ | ⬜ |
-| SimSiam | Both | ✅¹ | ⬜ |
+| SimCLR | Pengyu | ✅ | ✅ |
+| SimSiam | Both | ✅ | ✅ |
 
 **2 · Linear evaluation** (61 runs: frozen encoder at each saved epoch, 100% labels)
 
@@ -30,10 +30,10 @@ Tick a cell when its run finishes. Seed 0 throughout.
 |---|---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | RotNet | 256 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | RotNet | 1024 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| SimCLR | 256 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| SimCLR | 1024 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| SimSiam | 256 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| SimSiam | 1024 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| SimCLR | 256 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ✅¹ |
+| SimCLR | 1024 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔄 |
+| SimSiam | 256 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ✅¹ |
+| SimSiam | 1024 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | 🔄 |
 | Random init (control) | 256 | ✅ | | | | | | | | | |
 
 **3 · Fine-tuning** (24 runs: whole network from the epoch-1,000 encoder)
@@ -42,10 +42,10 @@ Tick a cell when its run finishes. Seed 0 throughout.
 |---|---:|:---:|:---:|:---:|:---:|
 | RotNet | 256 | ✅ | ✅ | ✅ | ✅ |
 | RotNet | 1024 | ✅ | ✅ | ✅ | ✅ |
-| SimCLR | 256 | ⬜ | ⬜ | ⬜ | ⬜ |
-| SimCLR | 1024 | ⬜ | ⬜ | ⬜ | ⬜ |
-| SimSiam | 256 | ⬜ | ⬜ | ⬜ | ⬜ |
-| SimSiam | 1024 | ⬜ | ⬜ | ⬜ | ⬜ |
+| SimCLR | 256 | ✅ | ✅ | ✅ | ✅ |
+| SimCLR | 1024 | 🔄 | 🔄 | 🔄 | 🔄 |
+| SimSiam | 256 | ✅ | ✅ | ✅ | ✅ |
+| SimSiam | 1024 | 🔄 | 🔄 | 🔄 | 🔄 |
 
 **4 · Supervised baseline** (10 runs: same ResNet-50 from random weights, Pengyu)
 
@@ -56,15 +56,18 @@ Tick a cell when its run finishes. Seed 0 throughout.
 
 | Group | Done |
 |---|---:|
-| Pretraining | 3 / 6 |
-| Linear evaluation | 21 / 61 |
-| Fine-tuning | 8 / 24 |
+| Pretraining | 6 / 6 |
+| Linear evaluation | 23 / 61 (2 running) |
+| Fine-tuning | 16 / 24 (8 running) |
 | Supervised | 7 / 10 |
-| **Total** | **39 / 101** |
+| **Total** | **52 / 101** |
 
-¹ The Slurm job finished in 7.8 h; confirm it reached epoch 1,000. The SimSiam and
-supervised ticks come from Slurm job states (2026-11-25); RotNet ticks have result
-files in [results/r50/](../results/r50/).
+¹ SimCLR, SimSiam and supervised ticks come from Pengyu's update (2026-11-29);
+none of his results are in the repo yet. He reported the batch-256 linear
+evaluations as done but not which checkpoints, so only epoch 1,000 is ticked.
+Confirm the earlier checkpoints, the supervised 100% and batch-1024 1% runs, and
+that SimSiam batch 256 reached epoch 1,000. RotNet ticks have result files in
+[results/r50/](../results/r50/).
 
 | Item | Setting |
 |---|---|
@@ -110,24 +113,25 @@ version of Table 7.
 
 | Method | Architecture | Batch | 1% | 3% | 5% | 10% | 100% (linear only) |
 |---|---|---:|---:|---:|---:|---:|---:|
-| Supervised baseline | ResNet-50 | 256 | | | | | — |
+| Supervised baseline | ResNet-50 | 256 | 31.4 | 42.3 | 55.1 | 72.0 | — |
 | Supervised baseline | ResNet-50 | 1024 | | | | | — |
 | RotNet ✅ | ResNet-50 | 256 | 41.8 | 56.1 | 68.3 | 81.1 | 54.2 |
 | RotNet ✅ | ResNet-50 | 1024 | 36.0 | 50.8 | 59.5 | 65.9 | 53.8 |
-| SimCLR | ResNet-50 | 256 | | | | | |
+| SimCLR | ResNet-50 | 256 | 89.1 | 90.3 | 90.6 | 91.2 | ⏳ |
 | SimCLR | ResNet-50 | 1024 | | | | | |
-| SimSiam | ResNet-50 | 256 | | | | | |
+| SimSiam | ResNet-50 | 256 | 59.1 | 73.1 | 78.1 | 83.9 | ⏳ |
 | SimSiam | ResNet-50 | 1024 | | | | | |
 
 - **1%–10%:** the whole network is fine-tuned. For the supervised rows, the same network is trained from random weights.
 - **100% (linear only):** frozen encoder plus a linear classifier trained on all labels, the epoch-1,000 point of Figure B.7.
 - **RotNet (complete, 2026-11-25):** [linear.csv](../results/r50/linear.csv) and [finetune.csv](../results/r50/finetune.csv). Linear accuracy peaks mid-training (72.1% at epoch 300 for batch 256; 72.3% at epoch 500 for batch 1024) and falls to the epoch-1,000 values above. A converged probe on standardized features shows no such drop (81.9% and 81.4% at epoch 1,000), so the decline comes from the SGD probe, not lost class information ([ablation](RotNet.md#ablation--why-does-linear-accuracy-fall-late-in-pretraining)). The random-init control reaches 24.8% (batch-norm recalibrated, LR 0.001).
+- **SimCLR, SimSiam and supervised at batch 256 (Pengyu, 2026-11-29):** copied from his results table; CSVs not yet in the repo. The supervised run's batch size is assumed to be 256. At batch 256 the order is SimCLR > SimSiam > RotNet > supervised at every fraction, and RotNet beats supervised by 9–14 points. Check against SimCLR's linear accuracy, which should be at least about 90% for its 89–91% fine-tune curve.
 - **Supervised rows at 100%:** there is no pretrained encoder to freeze, so the cell is empty. The supervised network trained end to end on all labels (B.9's reference, 95.1% in the paper) is reported beside the table.
 
 | Owner | Runs |
 |---|---|
 | Teresa ✅ | 2 RotNet pretrains; 21 linear evaluations (20 checkpoints + random init); 8 RotNet fine-tunes. All done |
-| Pengyu | 2 SimCLR pretrains with probes and fine-tunes; 10 supervised runs (2 batches × 5 label settings) |
+| Pengyu | 2 SimCLR pretrains with probes and fine-tunes; 10 supervised runs (2 batches × 5 label settings). Pretrains done; batch-256 downstream done; batch-1024 linear and fine-tunes running (2026-11-29) |
 | Both | SimSiam at batch 256 and 1024, so its batch sensitivity can be compared with SimCLR's. Pengyu sets the SimSiam pretraining recipe; its downstream runs use the shared recipe above |
 
 | Team total | Runs |

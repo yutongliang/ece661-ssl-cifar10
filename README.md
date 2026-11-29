@@ -8,7 +8,7 @@ study below used ResNet-20.
 
 | Work | Status |
 |---|---|
-| ResNet-50 · Main comparison at batch 256 and 1024 | RotNet complete (31 runs plus a probe ablation): [results](docs/RotNet.md). SimCLR, SimSiam and the supervised baseline are in progress ([checklist](docs/experiments.md#run-checklist)) |
+| ResNet-50 · Main comparison at batch 256 and 1024 | RotNet complete (31 runs plus a probe ablation): [results](docs/RotNet.md). SimCLR and SimSiam pretraining done; batch-256 fine-tunes and supervised baseline done, batch-1024 evaluations running ([checklist](docs/experiments.md#run-checklist)). At batch 256 with 1% labels: SimCLR 89.1%, SimSiam 59.1%, RotNet 41.8%, supervised 31.4% |
 | ResNet-20 · Batch size and pretraining duration | RotNet complete with 15 pretraining runs and 150 frozen probes. The designated RotNet checkpoint scored **65.97%** CIFAR-10 top-1. SimCLR is planned. |
 | ResNet-20 · Learning with 1%–100% of the labels | RotNet and supervised baseline complete at 1, 5, 8, 10, 20, and 100%. RotNet fine-tuning beats training from scratch by **10.9 points at 1%** and is within 2 points from 5% on. SimCLR and SimSiam trainers are still needed in this checkout. |
 

@@ -2,10 +2,11 @@
 
 RotNet half of the Project 4 comparison, written to drop into the poster and
 report. Shared settings and the team run checklist are in the
-[experiment plan](experiments.md). Updated 2026-11-28.
+[experiment plan](experiments.md). Updated 2026-11-29.
 
-**Status:** all 31 RotNet runs and the probe ablation are done. The supervised
-baseline (Pengyu) is the only input still missing for T1, F2 and T2.
+**Status:** all 31 RotNet runs and the probe ablation are done. Pengyu's
+batch-256 scratch, SimCLR and SimSiam fine-tunes are in T1; his batch-1024
+linear evals and fine-tunes are still running.
 
 ## At a glance
 
@@ -82,28 +83,47 @@ line is the random-init encoder. [PDF](../results/r50/figures/r50_figure_b7.pdf)
 
 ## Experiment 2 · Limited labels (SimCLR Table 7)
 
-**T1.** Test top-1 (%). Columns 1–10% fine-tune the whole network; the 100%
-column is the epoch-1,000 linear evaluation.
+**T1.** Fine-tune test top-1 (%), whole network, at 1–10% labels. SimCLR,
+SimSiam and scratch numbers are from Pengyu's table (Nov 29); the scratch
+run's batch size is assumed to be 256.
 
-| Method | Batch | 1% | 3% | 5% | 10% | 100% (linear) |
-|---|---:|---:|---:|---:|---:|---:|
-| Supervised baseline | 256 | ⏳ | ⏳ | ⏳ | ⏳ | — |
-| Supervised baseline | 1024 | ⏳ | ⏳ | ⏳ | ⏳ | — |
-| RotNet | 256 | 41.8 | 56.1 | 68.3 | 81.1 | 54.2 |
-| RotNet | 1024 | 36.0 | 50.8 | 59.5 | 65.9 | 53.8 |
-| SimCLR · SimSiam | 256 / 1024 | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ |
+*Batch 256*
+
+| Labeled training data | Scratch ResNet-50 | SimCLR | SimSiam | RotNet |
+|---|---:|---:|---:|---:|
+| 1% (500 images) | 31.39 | **89.12** | 59.10 | 41.76 |
+| 3% (1,500 images) | 42.30 | **90.30** | 73.12 | 56.13 |
+| 5% (2,500 images) | 55.13 | **90.62** | 78.14 | 68.33 |
+| 10% (5,000 images) | 71.99 | **91.21** | 83.93 | 81.07 |
+| 100% (linear eval, frozen) | — | ⏳ | ⏳ | 54.2 |
+
+*Batch 1024*
+
+| Labeled training data | Scratch ResNet-50 | SimCLR | SimSiam | RotNet |
+|---|---:|---:|---:|---:|
+| 1% (500 images) | ⏳ | ⏳ | ⏳ | 35.96 |
+| 3% (1,500 images) | ⏳ | ⏳ | ⏳ | 50.84 |
+| 5% (2,500 images) | ⏳ | ⏳ | ⏳ | 59.50 |
+| 10% (5,000 images) | ⏳ | ⏳ | ⏳ | 65.89 |
+| 100% (linear eval, frozen) | — | ⏳ | ⏳ | 53.8 |
 
 ![F2 · RotNet ResNet-50 fine-tune test top-1 by label fraction, batch 256 and 1024](../results/r50/figures/r50_label_fraction.png)
 
-**F2.** T1 as a plot (RotNet paper Figure 5b format). The supervised, SimCLR
-and SimSiam lines appear when their rows are merged.
+**F2.** T1 as a plot (RotNet paper Figure 5b format). Shows RotNet only so
+far; the supervised, SimCLR and SimSiam lines appear once Pengyu's CSV rows are
+merged.
 [PDF](../results/r50/figures/r50_label_fraction.pdf)
 
 - Accuracy climbs steadily with labels, from 41.8% to 81.1% at batch 256.
 - Batch 1024 trails, but it got 4 optimizer steps per epoch: 308–400 updates
   against 1,900 at batch 256 (caveat 2). This is a step budget, not evidence
   that large batches hurt fine-tuning.
-- Whether RotNet beats training from scratch waits on the supervised rows.
+- RotNet beats scratch by 9–14 points at every fraction (batch 256), and the
+  order SimCLR > SimSiam > RotNet > scratch holds throughout. Gaps narrow as
+  labels grow: SimSiam leads RotNet by 17.3 points at 1% and 2.8 at 10%.
+- To confirm with Pengyu: the scratch run's batch size (assumed 256), and the
+  batch-256 SimCLR linear eval, which should be at least about 90% for its flat
+  89–91% curve to make sense.
 
 ## Ablation · Why does linear accuracy fall late in pretraining?
 
@@ -164,7 +184,7 @@ SGD probe.**
 |---|---|
 | Does longer pretraining help? | Not under the shared linear evaluation (peak at epoch 300–500). A converged probe is flat for `layer4` and rising for `layer3`. SimCLR rises with epochs in Figure B.7 |
 | Does batch size matter? | Hardly: within 3 points everywhere, with the same peak. RotNet has no negatives, while SimCLR's negatives grow with the batch |
-| Does pretraining help with few labels? | Waits on the supervised baseline (T1, F2). On ResNet-20, RotNet gained 10.9 points at 1% labels |
+| Does pretraining help with few labels? | Yes: at batch 256 RotNet beats scratch by 9–14 points (T1); SimCLR and SimSiam gain more |
 | Linear evaluation vs fine-tuning? | Fine-tuning with 10% of the labels (81.1%) beats every SGD linear evaluation on all labels. This is consistent with a rotation-specific final block that benefits from adapting |
 
 ## Caveats (for the report and Q&A)
@@ -200,8 +220,8 @@ about **50 GPU hours**.
 | # | Item | Answers | Poster | Report | Status |
 |---|---|---|:---:|:---:|---|
 | F1 | Linear top-1 vs epoch by batch size | Req. 2 · Figure B.7 | ✓ | Main | ✅ RotNet panel; SimCLR and SimSiam panels appear when their rows are merged |
-| T1 | Limited-label table | Req. 3 · Table 7 / B.4 | ✓ | Main | ⚠️ RotNet rows filled |
-| F2 | Top-1 vs label fraction | Req. 3 · Table 7 as a plot | ✓ | Main | ✅ RotNet lines; needs supervised |
+| T1 | Limited-label table (one per batch) | Req. 3 · Table 7 / B.4 | ✓ | Main | ⚠️ Batch 256 filled; 1024 has RotNet only |
+| F2 | Top-1 vs label fraction | Req. 3 · Table 7 as a plot | ✓ | Main | ⚠️ RotNet lines; others need Pengyu's CSVs |
 | F4 | Probe ablation | Req. 4 · explains the RotNet-vs-SimCLR contrast | ✓ | Main | ✅ |
 | F3 | Pretext vs downstream over training | Req. 4 · RotNet Figure 5a | — | Main or supplementary | ✅ |
 | T2 | Linear top-1 vs supervised on 100% labels | B.9 headline (94.0 vs 95.1) | — | Main | ⏳ waits on supervised 100% |
@@ -233,8 +253,9 @@ at 5–100% were within ±2 points, which is single-seed noise.
 
 ## To-do
 
-1. Get the supervised results from Pengyu, merge them, and rerun
-   `plot_r50.py` (T1, F2, T2).
+1. Get Pengyu's CSVs (not in the repo yet), merge them into
+   `results/r50/{linear,finetune}.csv`, and rerun `plot_r50.py` (F1, F2, T2).
+   Fill the batch-1024 T1 table when his runs finish.
 2. Team decision: keep the 100-epoch cap for batch-1024 fine-tunes, or rerun
    every method update-matched (about 50 GPU minutes for RotNet's 4 runs).
 3. Suggested: run the same converged probe on the SimCLR and SimSiam encoders
