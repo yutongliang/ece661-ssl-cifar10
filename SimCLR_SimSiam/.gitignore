@@ -1,0 +1,16 @@
+# Datasets and training artifacts
+data/
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+
+# Scheduler output and local runtime state
+slurm-logs/
+*.out
+*.err
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+

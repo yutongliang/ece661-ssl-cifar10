@@ -1,0 +1,16 @@
+{
+  "format": "cifar10-low-label-result-v1",
+  "initialization": "random",
+  "test_top1_accuracy": 0.3837,
+  "correct": 3837,
+  "total": 10000,
+  "label_percent": 3,
+  "num_labeled_examples": 1500,
+  "batch_size": 1024,
+  "initial_learning_rate": 0.1,
+  "warmup_epochs": 10,
+  "epochs": 1000,
+  "seed": 0,
+  "init_checkpoint": null,
+  "pretraining_format": null
+}

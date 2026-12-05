@@ -1,0 +1,16 @@
+{
+  "format": "cifar10-low-label-result-v1",
+  "initialization": "ssl_finetune",
+  "test_top1_accuracy": 0.5827,
+  "correct": 5827,
+  "total": 10000,
+  "label_percent": 1,
+  "num_labeled_examples": 500,
+  "batch_size": 256,
+  "initial_learning_rate": 0.05,
+  "warmup_epochs": 10,
+  "epochs": 1000,
+  "seed": 0,
+  "init_checkpoint": "/work/pl265/HW661_final_project/SimCLR/checkpoints/simsiam_b1024_lr0.05/epoch_1000.pt",
+  "pretraining_format": "simsiam-cifar-v1"
+}
