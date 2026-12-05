@@ -1,0 +1,24 @@
+\section{Related work}
+\label{sec:related}
+
+\textbf{Pretext tasks.} Early self-supervised methods predict a property of the image
+that can be computed without labels: relative patch position~\citep{doersch2015context},
+jigsaw order~\citep{noroozi2016jigsaw}, color~\citep{zhang2016colorization}, or the
+rotation applied to the image~\citep{gidaris2018rotnet}. RotNet reports 89.1\% on
+CIFAR-10 with a non-linear classifier on its second block of features, and finds that
+earlier blocks transfer better than the last one. \citet{kolesnikov2019revisiting} show
+more generally that the best layer and evaluation protocol vary across pretext tasks
+and architectures, which is one reason we hold both fixed.
+
+\textbf{Contrastive learning.} CPC~\citep{oord2018cpc}, MoCo~\citep{he2020moco} and
+SimCLR~\citep{chen2020simclr} pull together embeddings of two views of the same image
+and push apart views of different images. SimCLR uses the other images in the batch as
+negatives, so it benefits from large batches, and it trains with
+LARS~\citep{you2017lars}. On CIFAR-10 with ResNet-50 it reports 94.0\% linear evaluation
+accuracy, against 95.1\% for a supervised network with the same architecture.
+
+\textbf{Non-contrastive learning.} BYOL~\citep{grill2020byol} and
+SimSiam~\citep{chen2021simsiam} drop negative pairs: one branch predicts the other's
+embedding, and a stop-gradient (SimSiam) or a momentum encoder (BYOL) prevents
+collapse. SimSiam reports that ImageNet accuracy changes little across batch sizes from
+256 to 2048, unlike SimCLR. Our two batch sizes test whether this holds on CIFAR-10.

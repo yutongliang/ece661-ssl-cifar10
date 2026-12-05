@@ -1,0 +1,78 @@
+\section{Method}
+\label{sec:method}
+
+\subsection{Three pretext tasks on one encoder}
+
+All methods train the same encoder $f$: ResNet-50~\citep{he2016resnet} with the CIFAR
+stem of~\citep{chen2020simclr} (a $3{\times}3$ stride-1 first convolution and no max-pool),
+whose global-average-pooled output is a 2048-d feature $h=f(x)$. Each method adds its
+own small head, which is discarded after pretraining.
+
+\textbf{RotNet} rotates every image by $r\in\{0^\circ,90^\circ,180^\circ,270^\circ\}$
+and trains a linear 4-way head $g$ to recognize the rotation:
+\begin{equation}
+  \mathcal{L}_{\text{rot}} = -\frac{1}{4}\sum_{r}\log\,\mathrm{softmax}\big(g(f(R_r(x)))\big)_r .
+\end{equation}
+It needs no negatives and no second view; each image contributes four inputs.
+
+\textbf{SimCLR} draws two augmented views of each of $N$ images, maps them through
+$f$ and an MLP projector to $z$, and applies the NT-Xent loss to each positive pair
+$(i,j)$ with the other $2N{-}2$ views as negatives:
+\begin{equation}
+  \ell_{i,j} = -\log\frac{\exp(\mathrm{sim}(z_i,z_j)/\tau)}{\sum_{k\neq i}\exp(\mathrm{sim}(z_i,z_k)/\tau)},
+\end{equation}
+where $\mathrm{sim}$ is cosine similarity and $\tau=0.5$. The number of negatives
+grows with the batch.
+
+\textbf{SimSiam} also uses two views but no negatives. A predictor MLP $h_p$ maps one
+view's projection $z_1$ to $p_1$, which is trained to match the other view's
+projection under a stop-gradient:
+\begin{equation}
+  \mathcal{L}_{\text{sim}} = \tfrac{1}{2}D\big(p_1,\mathrm{sg}(z_2)\big)+\tfrac{1}{2}D\big(p_2,\mathrm{sg}(z_1)\big),
+  \qquad D(p,z) = -\frac{p}{\lVert p\rVert_2}\cdot\frac{z}{\lVert z\rVert_2}.
+\end{equation}
+
+\subsection{Pretraining}
+
+Each method is pretrained once at batch 256 and once at batch 1024 for 1{,}000 epochs
+on the 50{,}000 CIFAR-10 training images without labels, saving the encoder every 100
+epochs (seed 0). Table~\ref{tab:recipes} lists the recipes. For RotNet at batch 1024
+we accumulate gradients over four sub-batches of 256 images, so batch normalization
+sees the same $256\times4$ rotated inputs at both batch sizes.
+
+\begin{table}[t]
+  \caption{Pretraining recipes. LR is scaled linearly with batch size $B$. The SimCLR column is the B.9 recipe of~\citep{chen2020simclr} as written in our plan \todo{Pengyu: confirm; add projector and predictor sizes}.}
+  \label{tab:recipes}
+  \centering\small
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    & RotNet & SimCLR & SimSiam \\
+    \midrule
+    Views per image & 4 rotations & 2 augmented & 2 augmented \\
+    Head & Linear(2048$\to$4) & MLP projector & projector + predictor \\
+    Optimizer & SGD, momentum 0.9 & LARS & \todo{Pengyu} \\
+    Peak LR & $0.1\times B/256$ & $1.5\times B/256$ & \todo{Pengyu} \\
+    Weight decay & $5\times10^{-4}$ & $10^{-6}$ & \todo{Pengyu} \\
+    Schedule & \multicolumn{3}{c}{10-epoch linear warmup, then cosine decay} \\
+    Augmentation & crop + flip & crop, flip, color (0.5) & \todo{Pengyu} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{One downstream recipe for every method}
+\label{sec:downstream}
+
+None of the three papers evaluates the others' way, so we fix one recipe adapted
+from SimCLR Appendices B.5--B.6 and apply it unchanged to every encoder and to the
+supervised baseline.
+\textbf{Linear evaluation} freezes the encoder and trains Linear(2048$\to$10) on all
+50{,}000 labels with Nesterov SGD (momentum 0.9, LR $0.1\times B/256$, no weight
+decay, random crop and flip). \textbf{Fine-tuning} trains the whole network from the
+epoch-1{,}000 encoder on a 1, 3, 5 or 10\% class-balanced subset (seed 0, shared by all
+methods) with LR $0.05\times B/256$; each epoch draws at least 5{,}000 images with
+replacement. The \textbf{supervised baseline} trains the same ResNet-50 from random
+weights with the fine-tuning recipe on the same subsets. All runs keep the LR
+constant, multiply it by 0.1 when training loss has not improved by 1\% for 10 epochs,
+and stop at the second plateau or after 100 epochs. We report test accuracy of the final
+model; it is never used to stop or select a run.
+\todo{Pengyu: confirm that SimCLR, SimSiam and supervised runs used exactly this recipe.}

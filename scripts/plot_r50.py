@@ -9,6 +9,11 @@ F3  r50_rotnet_pretext  RotNet rotation test top-1 (pretext) and class linear-ev
                         top-1 over pretraining, stacked panels sharing the epoch axis.
 F4  r50_probe_diagnostic SGD linear eval vs converged L-BFGS probes on standardized
                         layer4 and layer3 features, per checkpoint (results/r50/diagnostics).
+F5  r50_linear_methods  Linear-eval top-1 vs pretraining epoch, one line per method,
+                        one panel per batch size (cross-method view of F1).
+
+SimCLR, SimSiam and supervised rows are read from results/r50/pengyu/ as well as
+the RotNet CSVs in results/r50/.
 
 Methods appear only when their rows exist in the CSVs, so the same script adds
 SimCLR, SimSiam and the supervised baseline once their results are merged.
@@ -48,9 +53,9 @@ def read_csv(path):
         return list(csv.DictReader(f))
 
 
-def load_linear(path):
+def load_linear(*paths):
     acc, random_init = {}, None
-    for row in read_csv(path):
+    for row in (r for path in paths for r in read_csv(path)):
         if row["method"] == "random_init":
             random_init = float(row["test_top1"]) * 100
             continue
@@ -59,9 +64,9 @@ def load_linear(path):
     return acc, random_init
 
 
-def load_finetune(path):
+def load_finetune(*paths):
     return {(row["method"], int(row["batch_size"]), float(row["label_fraction"])):
-            float(row["test_top1"]) * 100 for row in read_csv(path)}
+            float(row["test_top1"]) * 100 for path in paths for row in read_csv(path)}
 
 
 def load_pretext(log_dir):
@@ -112,32 +117,33 @@ def figure_b7(plt, acc, random_init, out_dir):
                    color=BATCH_COLORS[b], linewidth=0, label=f"Batch {b}")
             # Direct label on each series' peak only.
             best = max((y, x) for x, y in zip(xs, ys) if y is not None)
-            ax.annotate(f"{best[0]:.1f}", (best[1], best[0]), xytext=(0, 2), textcoords="offset points",
+            ax.annotate(f"{best[0]:.1f}", (best[1], best[0]), xytext=(0, 2 + 9 * i), textcoords="offset points",
                         ha="center", va="bottom", fontsize=6.5, color=INK_2)
         if random_init is not None:
             ax.axhline(random_init, color=MUTED, linewidth=1, linestyle=(0, (4, 3)), zorder=3)
         ax.set_xlim(-0.5, len(EPOCHS) - 0.5)
-        ax.set_ylim(y0, 80)
-        ax.set_xticks(range(len(EPOCHS)), [str(e) for e in EPOCHS])
+        ax.set_ylim(y0, 100)
+        ax.set_xticks(range(len(EPOCHS)), [str(e) if e % 200 == 0 or e == 100 else "" for e in EPOCHS])
         ax.set_xlabel("Pretraining epochs")
         if len(methods) > 1:
             ax.set_title(NAMES[method], fontsize=9, loc="left", color=INK)
     axes[0][0].set_ylabel("Linear eval top-1 (%)")
-    axes[0][0].legend(ncol=2, frameon=False, loc="upper left", bbox_to_anchor=(-0.01, 1.16),
-                      fontsize=8, handlelength=1.2, columnspacing=1.2)
+    handles, labels = axes[0][0].get_legend_handles_labels()
+    fig.legend(handles, labels, ncol=2, frameon=False, loc="upper left", bbox_to_anchor=(0.06, 1.0),
+               fontsize=8, handlelength=1.2, columnspacing=1.2)
     note = f"ResNet-50, CIFAR-10 test. Axis starts at {y0}%"
     if random_init is not None:
         note += f". Dashed: random-init encoder {random_init:.1f}%"
-    axes[0][-1].text(1.0, 1.04, note,
-                     transform=axes[0][-1].transAxes, ha="right", va="bottom", fontsize=6.5, color=MUTED)
-    fig.tight_layout()
+    fig.text(0.98, 0.005, note, ha="right", va="bottom", fontsize=6.5, color=MUTED)
+    fig.subplots_adjust(left=0.07 if len(methods) > 1 else 0.09, right=0.98, top=0.8, bottom=0.17,
+                        wspace=0.06)
     save(fig, out_dir, "r50_figure_b7")
 
 
 def label_fraction(plt, ft, out_dir):
     methods = [m for m in ["supervised"] + METHODS if any(k[0] == m for k in ft)]
     fig, axes = plt.subplots(1, len(BATCHES), figsize=(7.2, 3.2), dpi=200, sharey=True)
-    xs = list(range(len(FRACTIONS)))
+    xs = [f * 100 for f in FRACTIONS]  # numeric axis so slopes are comparable
     for ax, b in zip(axes, BATCHES):
         setup_axes(ax)
         for m in methods:
@@ -149,21 +155,23 @@ def label_fraction(plt, ft, out_dir):
             ax.plot(*zip(*pts), color=METHOD_COLORS[m], linewidth=2, linestyle=style,
                     marker=METHOD_MARKERS[m], markersize=5, markeredgecolor=SURFACE,
                     markeredgewidth=1.2, label=NAMES[m])
-            for x, y in pts:  # few points per line, so label each value
-                ax.annotate(f"{y:.1f}", (x, y), xytext=(0, 6), textcoords="offset points",
-                            ha="center", fontsize=6.5, color=INK_2)
-        ax.set_xticks(xs, [f"{f * 100:g}%" for f in FRACTIONS])
-        ax.set_xlim(-0.4, len(FRACTIONS) - 0.6)
+        ax.set_xticks(xs, [f"{x:g}%" for x in xs])
+        ax.set_xlim(0.3, 10.7)
         ax.set_ylim(20, 100)
         ax.set_xlabel("Labeled training images")
         ax.set_title(f"Batch {b}", fontsize=9, loc="left", color=INK)
     axes[0].set_ylabel("Fine-tune test top-1 (%)")
     if len(methods) > 1:
-        axes[0].legend(frameon=False, loc="upper left", fontsize=7.5)
+        handles, labels = axes[0].get_legend_handles_labels()
+        fig.legend(handles, labels, ncol=len(handles), frameon=False, loc="upper left",
+                   bbox_to_anchor=(0.07, 1.0), fontsize=7.5)
+        fig.text(0.97, 0.005, "ResNet-50, whole network fine-tuned (supervised: trained from random weights), "
+                 "CIFAR-10 test", ha="right", va="bottom", fontsize=6.5, color=MUTED)
+        fig.subplots_adjust(left=0.08, right=0.97, top=0.84, bottom=0.17, wspace=0.08)
     else:
         axes[-1].text(1.0, 1.04, f"{NAMES[methods[0]]} fine-tune, ResNet-50, CIFAR-10 test",
                       transform=axes[-1].transAxes, ha="right", va="bottom", fontsize=6.5, color=MUTED)
-    fig.tight_layout()
+        fig.tight_layout()
     save(fig, out_dir, "r50_label_fraction")
 
 
@@ -274,6 +282,44 @@ def diagnostic(plt, acc, lbfgs, long_sgd, out_dir):
     save(fig, out_dir, "r50_probe_diagnostic")
 
 
+def linear_methods(plt, acc, random_init, out_dir):
+    methods = [m for m in METHODS if any(k[0] == m for k in acc)]
+    if len(methods) < 2:
+        return
+    fig, axes = plt.subplots(1, len(BATCHES), figsize=(7.2, 3.3), dpi=200, sharey=True)
+    for ax, b in zip(axes, BATCHES):
+        setup_axes(ax)
+        for m in methods:
+            pts = [(e, acc[m, b, e]) for e in EPOCHS if (m, b, e) in acc]
+            if not pts:
+                continue
+            ax.plot(*zip(*pts), color=METHOD_COLORS[m], linewidth=2, marker=METHOD_MARKERS[m],
+                    markersize=5, markeredgecolor=SURFACE, markeredgewidth=1.2, label=NAMES[m])
+            ax.annotate(f"{pts[-1][1]:.1f}", pts[-1], xytext=(6, 0), textcoords="offset points",
+                        va="center", fontsize=6.5, color=INK_2)
+            if m == "rotnet":
+                peak = max(pts, key=lambda p: p[1])
+                ax.annotate(f"peak {peak[1]:.1f}", peak, xytext=(0, 7), textcoords="offset points",
+                            ha="center", fontsize=6.5, color=INK_2)
+        if random_init is not None and b == 256:
+            ax.axhline(random_init, color=MUTED, linewidth=1, linestyle=(0, (4, 3)))
+            ax.annotate(f"random-init encoder {random_init:.1f}", (1000, random_init),
+                        xytext=(0, 4), textcoords="offset points", ha="right", fontsize=6.5, color=MUTED)
+        ax.set_xticks(EPOCHS, [str(e) if e % 200 == 0 or e == 100 else "" for e in EPOCHS])
+        ax.set_xlim(60, 1090)
+        ax.set_ylim(20, 100)
+        ax.set_xlabel("Pretraining epochs")
+        ax.set_title(f"Batch {b}", fontsize=9, loc="left", color=INK)
+    axes[0].set_ylabel("Linear eval top-1 (%)")
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, ncol=len(handles), frameon=False, loc="upper left", fontsize=7.5,
+               bbox_to_anchor=(0.07, 1.0))
+    fig.text(0.97, 0.005, "ResNet-50, frozen encoder + linear classifier on all CIFAR-10 labels, test top-1",
+             ha="right", va="bottom", fontsize=6.5, color=MUTED)
+    fig.subplots_adjust(left=0.08, right=0.95, top=0.84, bottom=0.17, wspace=0.08)
+    save(fig, out_dir, "r50_linear_methods")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -289,10 +335,13 @@ def main():
                          "ytick.color": MUTED, "text.color": INK, "figure.facecolor": SURFACE,
                          "pdf.fonttype": 42})
 
-    acc, random_init = load_linear(os.path.join(args.results, "linear.csv"))
-    ft = load_finetune(os.path.join(args.results, "finetune.csv"))
+    team = os.path.join(args.results, "pengyu")
+    acc, random_init = load_linear(os.path.join(args.results, "linear.csv"),
+                                   os.path.join(team, "linear.csv"))
+    ft = load_finetune(os.path.join(args.results, "finetune.csv"), os.path.join(team, "finetune.csv"))
     figure_b7(plt, acc, random_init, out_dir)
     label_fraction(plt, ft, out_dir)
+    linear_methods(plt, acc, random_init, out_dir)
     pretext(plt, load_pretext(os.path.join(args.results, "pretrain")), acc, out_dir)
     diagnostic(plt, acc, *load_diagnostic(os.path.join(args.results, "diagnostics")), out_dir)
 

@@ -22,3 +22,6 @@ __pycache__/
 artifacts/
 # Course documents stay local because this repository is public.
 /docs/references/*.pdf
+# Course poster template and the logo copied from it for previews.
+/docs/poster/ECE661_Poster_Template.pptx
+/docs/poster/figures/_logo.png

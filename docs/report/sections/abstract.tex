@@ -1,0 +1,13 @@
+\begin{abstract}
+We pretrained SimCLR, SimSiam and RotNet on the same 50{,}000 unlabeled CIFAR-10 images,
+with the same ResNet-50, a 1{,}000-epoch budget and two batch sizes (256 and 1024). We then
+measured how accurately each encoder classifies test images after fine-tuning on 500 to
+5{,}000 labeled examples (1--10\% of the training set), and compared it with the same
+network trained from scratch on those examples. With 500 labels, SimCLR reaches 89.1\% test
+accuracy; training from scratch with 5{,}000 labels reaches 72.0\%. SimCLR's linear
+evaluation (93.1\%) is 0.9 points below the paper's best tuned result. SimCLR ranks first in
+all eight fine-tuning settings, and every pretrained encoder beats training from scratch in
+the seven settings with a supervised result. RotNet's linear accuracy falls from 72\% to
+54\% late in pretraining, but a converged logistic-regression probe on the same frozen
+features still reaches 81.9\%, so the class information remains linearly accessible.
+\end{abstract}

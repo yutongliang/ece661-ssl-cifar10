@@ -1,0 +1,48 @@
+% ECE 661 final report, Team 38 (Project 4). Build from this folder: tectonic main.tex
+% Format: NeurIPS 2026 style (course "Paper template"), at most 6 pages before the references.
+% The AI disclosure and team contribution sections follow the references and do not count.
+\documentclass{article}
+\usepackage[preprint]{neurips_2026}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsmath,amsfonts}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{multirow}
+\usepackage{caption}
+\captionsetup{font=small}
+
+\graphicspath{{../../results/r50/figures/}{figures/}}
+% Open items for the team; \todo{} prints in red so none survive to the PDF unnoticed.
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\title{Contrast, Predict, or Rotate? Comparing SimCLR, SimSiam and RotNet\\on CIFAR-10 with a Shared ResNet-50}
+
+\author{%
+  Pengyu Li \qquad Teresa (Yutong) Liang \\
+  Duke University, ECE 661 Team 38 \\
+}
+
+\begin{document}
+\maketitle
+
+\input{sections/abstract}
+\input{sections/intro}
+\input{sections/related}
+\input{sections/method}
+\input{sections/experiments}
+\input{sections/conclusion}
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\input{sections/contributions}
+\input{sections/ai_disclosure}
+
+\end{document}
