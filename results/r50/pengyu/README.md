@@ -1,11 +1,12 @@
 # SimCLR, SimSiam and supervised results (Pengyu)
 
-Transcribed by hand from two screenshots Pengyu shared on 2026-12-05: a fine-tune
-table (1/3/5/10% labels, batch 256 and 1024) and a linear-evaluation bar chart
-(epochs 100–1000). Linear-evaluation values come from the chart labels, so they
-have one decimal place. Replace both files with his raw CSVs when he pushes them.
+Generated from Pengyu's raw metric files in `SimCLR_SimSiam/results/` (commit 6a808e4),
+which replaced the earlier hand transcription from screenshots.
 
-- `finetune.csv`: whole-network fine-tunes, plus the supervised baseline trained
-  from scratch (`experiment = supervised`). Supervised batch 1024 at 1% is N/A
-  in his table and is left out.
-- `linear.csv`: frozen-encoder linear evaluation, 100% labels.
+- `finetune.csv`: whole-network fine-tunes from `data_scarcity/`, plus the supervised
+  baseline trained from scratch (`experiment = supervised`). SSL fine-tunes all use
+  downstream batch 256, so `batch_size` here is the *pretraining* batch for SimCLR and
+  SimSiam and the *training* batch for the supervised rows. Supervised batch 1024 at 1%
+  does not exist because the 500-image subset is smaller than one batch.
+- `linear.csv`: frozen-encoder linear evaluation from `linear/`, 100% labels, every 100
+  pretraining epochs.
