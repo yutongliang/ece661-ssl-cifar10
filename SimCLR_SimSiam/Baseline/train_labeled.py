@@ -33,7 +33,8 @@ if str(SIMCLR_SOURCE_DIR) not in sys.path:
 from pretrain_b9 import cifar_resnet50, worker_seed
 
 
-SUPPORTED_SSL_FORMATS = {"simclr-b9-v1", "simsiam-cifar-v1"}
+# rotnet-r50-v1: RotNet encoders converted by scripts/rotnet_to_simclr_format.py.
+SUPPORTED_SSL_FORMATS = {"simclr-b9-v1", "simsiam-cifar-v1", "rotnet-r50-v1"}
 
 
 class CIFARClassifier(nn.Module):

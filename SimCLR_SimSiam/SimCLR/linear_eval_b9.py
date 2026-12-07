@@ -63,6 +63,8 @@ def main() -> None:
     checkpoint_formats = {
         "simclr-b9-v1": "simclr",
         "simsiam-cifar-v1": "simsiam",
+        # RotNet encoders converted by scripts/rotnet_to_simclr_format.py.
+        "rotnet-r50-v1": "rotnet",
     }
     pretraining_method = checkpoint_formats.get(state.get("format"))
     if pretraining_method is None:
