@@ -1,41 +1,41 @@
 \section{Introduction}
 \label{sec:intro}
 
-Labels are the expensive part of supervised learning. Self-supervised learning (SSL)
-replaces them with a \emph{pretext task} built from the images themselves, trains an
-encoder on that task, and reuses the encoder when only a few labels are available.
-Three families of pretext task dominate: predicting a transformation applied to the
-image, such as its rotation (RotNet~\citep{gidaris2018rotnet}); contrasting two
-augmented views of an image against views of other images
-(SimCLR~\citep{chen2020simclr}); and predicting one view's embedding from the other
-without negative pairs (SimSiam~\citep{chen2021simsiam}).
+Self-supervised learning (SSL) trains an encoder on a \emph{pretext task} defined by
+the images themselves and then uses it as the starting point for a classifier trained
+on the few labels that are available. Among the many pretext tasks proposed, three families have been especially influential.
+RotNet~\citep{gidaris2018rotnet} predicts which rotation was applied to an image,
+SimCLR~\citep{chen2020simclr} contrasts two augmented views of the same image against
+views of other images, and SimSiam~\citep{chen2021simsiam} predicts the embedding of one
+view from the other without using any negative pairs.
 
-Each paper evaluates its method with its own encoder, training length and
-evaluation protocol, so their reported numbers cannot be compared directly. Our
-question is therefore narrow: \emph{if we train the same ResNet-50 for the same
-1{,}000 epochs with each pretext task, which encoder gives the best starting point
-when only 500 to 5{,}000 images are labeled, and how does that depend on pretraining
-length and batch size?}
+Each of these papers reports results with its own encoder, training length and
+evaluation protocol, so the published numbers do not tell a practitioner which method
+to choose under a fixed labeling budget. In this project we study a concrete version of
+that question, namely, if only 500 CIFAR-10 images can be labeled, we ask which pretraining
+method gives the best starting point when all three are trained on the same ResNet-50
+for the same 1{,}000 epochs, and how the answer changes as the label budget, the length
+of pretraining and the batch size vary.
 
-Course Project~4 asks for a SimCLR reproduction, a limited-label comparison with
-supervised learning, and a RotNet comparison. We moved from the suggested ResNet-20
-to the ResNet-50 that SimCLR uses for CIFAR-10 (Appendix~B.9 of~\citep{chen2020simclr}),
-so that our SimCLR numbers can be checked against the paper. A completed ResNet-20
-RotNet study is in the supplementary material. Our contributions are:
+Course Project~4 asks for a reproduction of SimCLR, a comparison with supervised
+learning under limited labels, and a comparison with RotNet. We replaced the suggested
+ResNet-20 with the ResNet-50 that SimCLR uses for CIFAR-10 (Appendix~B.9
+of~\citep{chen2020simclr}) so that our SimCLR numbers can be checked directly against
+the paper, and the supplementary material contains a completed ResNet-20 RotNet study.
+We summarize the main contributions of this report as follows.
 \begin{itemize}
-  \item \textbf{A controlled comparison.} SimCLR, SimSiam and RotNet are pretrained on
-  the same ResNet-50 for 1{,}000 epochs at batch sizes 256 and 1024, and all of them
-  and a supervised baseline are evaluated with one downstream recipe on shared,
-  class-balanced 1/3/5/10\% label subsets (6 pretraining runs, 60 linear evaluations,
-  24 fine-tunes, 7 supervised runs).
-  \item \textbf{Label efficiency.} SimCLR with 1\% of the labels (89.1\%) beats
-  supervised training with 10\% (72.0\%, both at batch 256); every SSL method beats the
-  supervised baseline in all seven settings where we have one.
-  \item \textbf{Reproduction.} Our SimCLR linear evaluation reaches 93.1\% versus the
-  paper's best tuned 94.0\%~\citep{chen2020simclr}, from a single run with one learning
-  rate instead of a sweep over learning rates and temperatures.
-  \item \textbf{Ablations.} (i) After RotNet's linear accuracy falls, a converged
-  probe on the same frozen features still reaches 81.9\%, so the class information is
-  still there; (ii) the large batch-1024 losses for RotNet and supervised fine-tuning
-  coincide with 4$\times$ fewer updates and unfinished training.
+  \item We pretrain SimCLR, SimSiam and RotNet on the same ResNet-50 for 1{,}000 epochs
+  at batch sizes 256 and 1024, and evaluate every encoder and a supervised baseline by
+  frozen linear evaluation and by fine-tuning on class-balanced 1/3/5/10\% label
+  subsets. The study comprises 97 runs (6 pretraining runs, 60 linear evaluations, 24
+  fine-tunes and 7 supervised baselines).
+  \item We find that SimCLR is by far the most label-efficient of the three methods,
+  since fine-tuning it on 1\% of the labels (89.1\%) already exceeds every result of the
+  other methods and of the supervised baseline at 10\%.
+  \item Our SimCLR reproduction reaches 93.1\% linear evaluation accuracy, compared with
+  94.0\% in the paper, from a single run with one learning rate rather than the paper's
+  sweep over learning rates and temperatures.
+  \item Two follow-up analyses show that the late drop in RotNet's linear accuracy
+  reflects the probe rather than a loss of class information, and relate the
+  batch-1024 losses of RotNet and the supervised baseline to fewer fine-tuning updates.
 \end{itemize}

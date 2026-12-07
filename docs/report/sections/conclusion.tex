@@ -1,14 +1,13 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-Holding the ResNet-50, the 1{,}000-epoch budget and the evaluation recipe fixed, the
-three pretext tasks give very different starting points. Contrastive SimCLR gives features that are nearly
-linearly separable (93.1\%) and lets a ResNet-50 reach 89--92\% with 1--10\% of the
-CIFAR-10 labels, far above training from scratch (31--72\%). Non-contrastive SimSiam
-recovers about half of that gain, and rotation prediction about a fifth at 1\% labels.
-RotNet's late drop in linear accuracy did not mean its features had lost the classes:
-a converged probe on the same features still reaches 81.9\%. The large batch-1024
-fine-tuning losses for RotNet and the supervised network coincide with a 4$\times$
-smaller update budget, which we have not yet tested directly. Natural next steps are
-more seeds, a learning-rate sweep for SimCLR at batch 1024, and a fine-tuning recipe
-that fixes the number of updates instead of epochs.
+With the encoder, pretraining budget and label budget held fixed, SimCLR outperforms SimSiam, RotNet and supervised training in every comparable setting,
+and with 1\% of the labels it already exceeds every non-SimCLR result at 10\%. Larger
+batches help SimCLR slightly, have mixed effects on SimSiam and hurt RotNet, although
+the losses we observed coincide with a smaller fine-tuning update budget rather than
+with the pretraining batch. All three SSL methods improve as more labeled data becomes
+available, and the late drop in RotNet's linear accuracy reflects the SGD probe
+rather than a loss of class information. In future work we would repeat each setting over several
+seeds, evaluate RotNet with the shared pipeline, a tuned learning rate and
+validation-based early stopping, and extend the study to other datasets, architectures
+and label budgets.

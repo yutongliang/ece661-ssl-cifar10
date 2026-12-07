@@ -1,10 +1,20 @@
 \section*{Team contributions}
 
-\todo{Both: confirm this split.} The proposal assigned SimCLR to Pengyu Li, RotNet to
-Teresa Liang, and SimSiam and the cross-method analysis to both.
-\textbf{Pengyu Li} implemented and ran SimCLR and SimSiam pretraining at both batch
-sizes, their linear evaluations and fine-tunes, and the supervised baselines.
-\textbf{Teresa Liang} implemented RotNet and the shared downstream pipeline (linear
-evaluation, fine-tuning, class-balanced subsets), ran the RotNet pretraining, linear
-evaluations, fine-tunes and probe ablation, and the supplementary ResNet-20 study.
-Both wrote the report and poster. Code: \url{https://github.com/yutongliang/ece661-ssl-cifar10}.
+The proposal assigned SimCLR to Pengyu Li, RotNet to Teresa Liang, and SimSiam and the
+cross-method analysis to both of us, and the work largely followed that split.
+\textbf{Pengyu Li} implemented the CIFAR ResNet-50 SimCLR pipeline with LARS following
+Appendix~B.9 of the SimCLR paper, implemented SimSiam on the same encoder and
+augmentation pipeline, and ran the pretraining of both methods at batch sizes 256 and
+1024 together with their 40 linear evaluations and 16 fine-tunes. He also built the
+nested class-balanced label split, trained the seven supervised baselines, wrote the
+low-label fine-tuning and linear-evaluation scripts that define the shared downstream
+protocol, and assembled the final poster.
+\textbf{Teresa Liang} implemented RotNet and its evaluation pipeline, first with
+ResNet-20 (the pretraining sweep, linear probes and limited-label study in the
+supplement) and then with ResNet-50, ran the two 1{,}000-epoch RotNet pretraining runs
+and all RotNet linear evaluations and fine-tunes, including the rerun under the shared
+protocol, and carried out the probe and update-count follow-up analyses. She also
+organized the repository and the Slurm workflow on Duke's DCC cluster, produced the
+report figures, and wrote the first drafts of the poster and the report. Both of us
+revised the poster and the report. The code and all saved metrics are available at
+\url{https://github.com/yutongliang/ece661-ssl-cifar10}.

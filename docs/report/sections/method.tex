@@ -3,30 +3,32 @@
 
 \subsection{Three pretext tasks on one encoder}
 
-All methods train the same encoder $f$: ResNet-50~\citep{he2016resnet} with the CIFAR
-stem of~\citep{chen2020simclr} (a $3{\times}3$ stride-1 first convolution and no max-pool),
-whose global-average-pooled output is a 2048-d feature $h=f(x)$. Each method adds its
-own small head, which is discarded after pretraining.
+All three methods train the same encoder $f$, a ResNet-50~\citep{he2016resnet} with the
+CIFAR stem of~\citep{chen2020simclr}, which replaces the first convolution by a
+$3{\times}3$ stride-1 convolution and removes the max-pool, and its global-average-pooled
+output is a 2048-dimensional feature $h=f(x)$. Each method attaches its own small head
+during pretraining and discards it afterwards.
 
-\textbf{RotNet} rotates every image by $r\in\{0^\circ,90^\circ,180^\circ,270^\circ\}$
-and trains a linear 4-way head $g$ to recognize the rotation:
+\textbf{RotNet} rotates every image by each $r\in\{0^\circ,90^\circ,180^\circ,270^\circ\}$
+and trains a linear 4-way head $g$ to recognize the rotation,
 \begin{equation}
   \mathcal{L}_{\text{rot}} = -\frac{1}{4}\sum_{r}\log\,\mathrm{softmax}\big(g(f(R_r(x)))\big)_r .
 \end{equation}
-It needs no negatives and no second view; each image contributes four inputs.
+It needs neither negatives nor a second augmented view, and each image contributes four
+inputs to the batch.
 
-\textbf{SimCLR} draws two augmented views of each of $N$ images, maps them through
-$f$ and an MLP projector to $z$, and applies the NT-Xent loss to each positive pair
-$(i,j)$ with the other $2N{-}2$ views as negatives:
+\textbf{SimCLR} draws two augmented views of each of $N$ images, maps them through $f$
+and an MLP projector to embeddings $z$, and applies the NT-Xent loss to each positive
+pair $(i,j)$, treating the other $2N{-}2$ views in the batch as negatives,
 \begin{equation}
   \ell_{i,j} = -\log\frac{\exp(\mathrm{sim}(z_i,z_j)/\tau)}{\sum_{k\neq i}\exp(\mathrm{sim}(z_i,z_k)/\tau)},
 \end{equation}
-where $\mathrm{sim}$ is cosine similarity and $\tau=0.5$. The number of negatives
-grows with the batch.
+where $\mathrm{sim}$ is the cosine similarity and $\tau=0.5$. The number of negatives
+therefore grows with the batch size.
 
-\textbf{SimSiam} also uses two views but no negatives. A predictor MLP $h_p$ maps one
-view's projection $z_1$ to $p_1$, which is trained to match the other view's
-projection under a stop-gradient:
+\textbf{SimSiam} also uses two views but no negatives. A predictor MLP maps the
+projection $z_1$ of one view to $p_1$, which is trained to match the projection of the
+other view under a stop-gradient $\mathrm{sg}(\cdot)$,
 \begin{equation}
   \mathcal{L}_{\text{sim}} = \tfrac{1}{2}D\big(p_1,\mathrm{sg}(z_2)\big)+\tfrac{1}{2}D\big(p_2,\mathrm{sg}(z_1)\big),
   \qquad D(p,z) = -\frac{p}{\lVert p\rVert_2}\cdot\frac{z}{\lVert z\rVert_2}.
@@ -34,14 +36,20 @@ projection under a stop-gradient:
 
 \subsection{Pretraining}
 
-Each method is pretrained once at batch 256 and once at batch 1024 for 1{,}000 epochs
-on the 50{,}000 CIFAR-10 training images without labels, saving the encoder every 100
-epochs (seed 0). Table~\ref{tab:recipes} lists the recipes. For RotNet at batch 1024
-we accumulate gradients over four sub-batches of 256 images, so batch normalization
-sees the same $256\times4$ rotated inputs at both batch sizes.
+Each method is pretrained once at batch 256 and once at batch 1024 for 1{,}000 epochs on
+the 50{,}000 CIFAR-10 training images without their labels, and the encoder is saved
+every 100 epochs (seed 0). Table~\ref{tab:recipes} lists the recipes, which follow the
+respective papers and scale the learning rate linearly with the batch size. SimCLR and
+SimSiam share the same two-view augmentation pipeline from SimCLR Appendix~B.9, so the
+two methods differ only in their heads and losses. At batch 1024, RotNet accumulates
+gradients over four sub-batches of 256 images so that batch normalization sees the same
+$256\times4$ rotated inputs at both batch sizes, while SimCLR and SimSiam are trained on
+two GPUs, with SimCLR gathering its negatives across both GPUs and SimSiam synchronizing
+its batch-normalization statistics.
 
 \begin{table}[t]
-  \caption{Pretraining recipes. LR is scaled linearly with batch size $B$. The SimCLR column is the B.9 recipe of~\citep{chen2020simclr} as written in our plan \todo{Pengyu: confirm; add projector and predictor sizes}.}
+  \caption{Pretraining recipes. $B$ is the batch size. Color jitter has strength 0.5
+  and is applied with probability 0.8, and grayscale with probability 0.2.}
   \label{tab:recipes}
   \centering\small
   \begin{tabular}{@{}lccc@{}}
@@ -49,30 +57,55 @@ sees the same $256\times4$ rotated inputs at both batch sizes.
     & RotNet & SimCLR & SimSiam \\
     \midrule
     Views per image & 4 rotations & 2 augmented & 2 augmented \\
-    Head & Linear(2048$\to$4) & MLP projector & projector + predictor \\
-    Optimizer & SGD, momentum 0.9 & LARS & \todo{Pengyu} \\
-    Peak LR & $0.1\times B/256$ & $1.5\times B/256$ & \todo{Pengyu} \\
-    Weight decay & $5\times10^{-4}$ & $10^{-6}$ & \todo{Pengyu} \\
-    Schedule & \multicolumn{3}{c}{10-epoch linear warmup, then cosine decay} \\
-    Augmentation & crop + flip & crop, flip, color (0.5) & \todo{Pengyu} \\
+    Head & Linear(2048$\to$4) & MLP 2048$\to$2048$\to$128 & 3-layer projector (2048), \\
+    & & & predictor 2048$\to$512$\to$2048 \\
+    Optimizer & SGD, momentum 0.9 & LARS, momentum 0.9 & SGD, momentum 0.9 \\
+    Peak LR & $0.1\times B/256$ & $1.5\times B/256$ & $0.05\times B/256$ \\
+    Weight decay & $5\times10^{-4}$ & $10^{-6}$ & $10^{-4}$ \\
+    Schedule & \multicolumn{2}{c}{10-epoch linear warm-up, then cosine decay} & cosine decay \\
+    Augmentation & crop + flip & \multicolumn{2}{c}{resized crop, flip, color jitter, grayscale} \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-\subsection{One downstream recipe for every method}
+\subsection{Downstream evaluation}
 \label{sec:downstream}
 
-None of the three papers evaluates the others' way, so we fix one recipe adapted
-from SimCLR Appendices B.5--B.6 and apply it unchanged to every encoder and to the
-supervised baseline.
-\textbf{Linear evaluation} freezes the encoder and trains Linear(2048$\to$10) on all
-50{,}000 labels with Nesterov SGD (momentum 0.9, LR $0.1\times B/256$, no weight
-decay, random crop and flip). \textbf{Fine-tuning} trains the whole network from the
-epoch-1{,}000 encoder on a 1, 3, 5 or 10\% class-balanced subset (seed 0, shared by all
-methods) with LR $0.05\times B/256$; each epoch draws at least 5{,}000 images with
-replacement. The \textbf{supervised baseline} trains the same ResNet-50 from random
-weights with the fine-tuning recipe on the same subsets. All runs keep the LR
-constant, multiply it by 0.1 when training loss has not improved by 1\% for 10 epochs,
-and stop at the second plateau or after 100 epochs. We report test accuracy of the final
-model; it is never used to stop or select a run.
-\todo{Pengyu: confirm that SimCLR, SimSiam and supervised runs used exactly this recipe.}
+\emph{Linear evaluation} freezes a saved encoder, attaches Linear(2048$\to$10), and trains only this layer on all
+50{,}000 labeled training images with Nesterov SGD and no weight decay, following SimCLR
+Appendix~B.6. \emph{Fine-tuning} starts from the epoch-1{,}000 encoder, attaches a new
+linear classifier, and trains the whole network on a class-balanced subset that contains
+1, 3, 5 or 10\% of the training images. The \emph{supervised baseline} trains the same
+network from random weights on subsets of the same size with the fine-tuning code. In all
+cases we report the top-1 accuracy of the final model on the 10{,}000 test images, which
+is never used to stop training or to select among runs.
+
+Because the methods were implemented by different team members, the two downstream
+pipelines share the encoder, subset sizes, optimizer and learning-rate scaling but differ
+in their schedules and fine-tuning batch (Table~\ref{tab:downstream}). In particular,
+every SimCLR and SimSiam encoder was fine-tuned at batch 256, so their batch-1024 rows
+differ from the batch-256 rows only in the pretraining batch, whereas RotNet was
+fine-tuned at its pretraining batch. Both pipelines draw nested subsets with
+seed 0, but with different sampling code, so RotNet is fine-tuned on different images
+than the other methods, and Sections~\ref{sec:batch} and~\ref{sec:limitations} discuss
+the consequences of these differences.
+
+\begin{table}[t]
+  \caption{The two downstream pipelines. Both use Nesterov SGD (momentum 0.9) without
+  weight decay, a fine-tuning LR of $0.05\times B/256$, and nested class-balanced subsets
+  drawn with seed 0. The update counts are for the 10\% subset.}
+  \label{tab:downstream}
+  \centering\small
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    & RotNet & SimCLR, SimSiam, supervised \\
+    \midrule
+    Linear eval batch, LR & $B$ of pretraining, $0.1\times B/256$ & 512, 0.2 \\
+    LR schedule & constant, $\times0.1$ at a loss plateau & cosine, 10-epoch warm-up \\
+    Length & $\leq$100 epochs of 5{,}000 images & 100 (linear), 1{,}000 (fine-tuning) \\
+    Fine-tuning batch & pretraining batch (256 or 1024) & 256 (SSL); 256 or 1024 (supervised) \\
+    Updates, $B{=}256$ / $1024$ & $\leq$1{,}900 / $\leq$400 & 20{,}000 / 5{,}000 (supervised only) \\
+    Augmentation & crop with padding 4, flip & resized crop, flip \\
+    \bottomrule
+  \end{tabular}
+\end{table}

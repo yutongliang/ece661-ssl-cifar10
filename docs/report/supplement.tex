@@ -19,8 +19,10 @@
 \section{Per-checkpoint linear evaluation}
 
 \begin{table}[h]
-  \caption{Linear evaluation top-1 (\%) of every saved encoder (shared recipe, all labels).
-  SimCLR and SimSiam values are read from the run summaries to one decimal place.}
+  \caption{Linear evaluation top-1 (\%) of every saved encoder, trained on all labels.
+  RotNet encoders are probed with the RotNet pipeline and SimCLR and SimSiam encoders with
+  the pipeline of Pengyu's runs (Table~2 of the main report). SimCLR and SimSiam values
+  come from the saved metric files in \texttt{SimCLR\_SimSiam/results/linear}.}
   \centering\small
   \begin{tabular}{@{}llrrrrrrrrrr@{}}
     \toprule
