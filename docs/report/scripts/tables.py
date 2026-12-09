@@ -40,7 +40,7 @@ def gain(ft):
         r"  \bottomrule", r"\end{tabular}"])
 
 
-def batch(ft, ft_old):
+def batch(ft):
     def delta(src, m, f):
         a, b = src.get((m, 256, f)), src.get((m, 1024, f))
         return None if a is None or b is None else b - a
@@ -49,11 +49,10 @@ def batch(ft, ft_old):
         ("SimSiam", ft, "simsiam", "256 / 256", "20k / 20k"),
         ("RotNet", ft, "rotnet", "256 / 256", "20k / 20k"),
         ("Supervised", ft, "supervised", "256 / 1024", "20k / 5k"),
-        ("RotNet, earlier pipeline", ft_old, "rotnet", "256 / 1024", "1.9k / 0.4k"),
     ]
     rows = []
     for i, (name, src, m, fb, up) in enumerate(spec):
-        if i == len(spec) - 1:
+        if name == "Supervised":  # separate the SSL rows from the baseline
             rows.append(r"  \midrule")
         rows.append(f"  {name} & {fb} & {up} & " + " & ".join(fmt(delta(src, m, f), True) for f in F) + r" \\")
     return "\n".join([
@@ -67,9 +66,8 @@ def batch(ft, ft_old):
 def main():
     team = os.path.join(RES, "pengyu")
     ft = r50.load_finetune(os.path.join(RES, "shared_protocol", "finetune.csv"), os.path.join(team, "finetune.csv"))
-    ft_old = r50.load_finetune(os.path.join(RES, "finetune.csv"))
     os.makedirs(OUT, exist_ok=True)
-    for name, body in (("gain", gain(ft)), ("batch", batch(ft, ft_old))):
+    for name, body in (("gain", gain(ft)), ("batch", batch(ft))):
         with open(os.path.join(OUT, f"{name}.tex"), "w") as f:
             f.write(body + "\n")
         print(body)

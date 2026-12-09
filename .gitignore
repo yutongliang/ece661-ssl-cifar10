@@ -25,3 +25,6 @@ artifacts/
 # Course poster template and the logo copied from it for previews.
 /docs/poster/ECE661_Poster_Template.pptx
 /docs/poster/figures/_logo.png
+
+# Digital poster revision, kept local
+docs/poster/ECE661_Poster_Team38_v2.pdf

@@ -87,14 +87,15 @@ stop training or to select among runs.
 
 Before we unified the protocol, RotNet had been evaluated with a separate pipeline that
 uses a plateau-based schedule, at most 100 fine-tuning epochs and the pretraining batch
-for fine-tuning (second column of Table~\ref{tab:downstream}). We report the RotNet
-results under that pipeline only in Sections~\ref{sec:batch} and~\ref{sec:ablation},
-where the contrast between the two pipelines is informative.
+for fine-tuning (second column of Table~\ref{tab:downstream}). Every fine-tuning result in
+this report uses the shared protocol. We keep the earlier pipeline's linear probe as a
+second RotNet probe in Figure~\ref{fig:b7} and Section~\ref{sec:ablation}, and
+Section~\ref{sec:limitations} discusses its fine-tuning results.
 
 \begin{table}[t]
   \caption{The shared downstream protocol used for every number in Table~\ref{tab:main},
-  and the earlier RotNet pipeline used for comparison in Sections~\ref{sec:batch}
-  and~\ref{sec:ablation}. Both use Nesterov SGD (momentum 0.9) without weight decay and a
+  and the earlier RotNet pipeline, whose probe Figure~\ref{fig:b7} and
+  Section~\ref{sec:ablation} also use. Both use Nesterov SGD (momentum 0.9) without weight decay and a
   fine-tuning LR of $0.05\times B/256$. Update counts are for the 10\% subset.}
   \label{tab:downstream}
   \centering\small

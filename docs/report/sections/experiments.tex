@@ -112,12 +112,9 @@ Section~\ref{sec:ablation} traces to the probes.
 Table~\ref{tab:batch} separates the pretraining batch from the amount of fine-tuning.
 When every SSL encoder is fine-tuned at batch 256 for 1{,}000 epochs, pretraining at
 batch 1024 changes accuracy by at most 1.3 points, and only SimCLR gains in every setting
-(0.7 to 1.1 points), consistent with its larger pool of in-batch negatives. The two rows
-that lose more than 3 points are the only ones also fine-tuned at batch 1024, which at a
-fixed number of epochs means four times fewer updates. The earlier RotNet pipeline is the
-clearest case, since its batch-1024 encoder stopped after at most 400 updates with
-training accuracy still at 83\% and reached 65.9\% at 10\% labels, while the same encoder
-reaches 82.0\% under the shared protocol.
+(0.7 to 1.1 points), consistent with its larger pool of in-batch negatives. Only the
+supervised baseline loses more than 3 points, and it is also the only row trained at
+batch 1024, which at a fixed number of epochs means four times fewer updates.
 
 \subsection{Does RotNet forget the classes late in pretraining?}
 \label{sec:ablation}
@@ -169,5 +166,10 @@ the larger trends in Section~\ref{sec:length} clear this margin, whereas SimCLR'
 batch-1024 gain exceeds it only at 10\% labels, although it has the same sign at all four
 fractions. The shared linear probe, which the SimCLR paper tuned for contrastive
 features, suits RotNet poorly (Section~\ref{sec:ablation}), so RotNet's linear numbers do not
-measure its feature quality. Finally, we did not fine-tune or train a supervised
+measure its feature quality. Before we unified the protocol, our first RotNet fine-tuning used the pretraining batch
+for at most 100 epochs (Table~\ref{tab:downstream}), which left the batch-1024 encoder
+with at most 400 updates and training accuracy at 83\%. It showed a 15.2-point loss from
+batch 256 to 1024 at 10\% labels (81.1\% to 65.9\%) that disappears under the shared
+protocol (82.5\% to 82.0\%), so we report only shared-protocol fine-tuning and note that
+batch-size comparisons are sensitive to the fine-tuning budget. Finally, we did not fine-tune or train a supervised
 ResNet-50 on 100\% of the labels, so for full supervision we rely on the paper's 95.1\%.

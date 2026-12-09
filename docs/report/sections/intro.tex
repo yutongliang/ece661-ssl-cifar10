@@ -34,8 +34,8 @@ main text can focus on the contributions listed below.
   \item Our SimCLR reproduction reaches 93.1\% linear evaluation accuracy, compared with
   94.0\% in the paper, from a single run with one learning rate rather than the paper's
   sweep over learning rates and temperatures.
-  \item Two follow-up analyses show that the late drop in RotNet's linear accuracy
-  reflects the probe rather than a loss of class information, and that a large
-  batch-1024 loss for RotNet under our first evaluation pipeline came from that pipeline's
-  fine-tuning rather than from the pretraining batch.
+  \item Once fine-tuning is held fixed, the pretraining batch size changes fine-tuning
+  accuracy by at most 1.3 points for every SSL method, and a follow-up analysis shows that
+  the late drop in RotNet's linear accuracy reflects the probe rather than a loss of class
+  information.
 \end{itemize}
