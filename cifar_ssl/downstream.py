@@ -24,12 +24,15 @@ stop. Test top-1/top-3 is reported for the final model.
 
 Each run owns --out-dir: last.pt (state saved every epoch, so a requeued Slurm
 task resumes automatically) and result.json (written last, atomically). A run
-whose result.json exists with the same settings is skipped.
+whose result.json exists with the same settings is skipped. --save-predictions
+also writes predictions.csv: one row per test image with its index in the
+CIFAR-10 test set, true and predicted class, and the 10 logits.
 
     python -m cifar_ssl.downstream --init ENC.pt --fraction 0.01 --batch-size 256 \
         --lr 0.05 --out-dir results/r50/finetune/RUN/fraction0.01
 """
 import argparse
+import csv
 import hashlib
 import json
 import math
@@ -45,10 +48,11 @@ from . import data
 from .data import labeled_train_loader, test_loader
 from .models import ARCHITECTURES, Classifier, build_encoder, checkpoint_arch, load_encoder
 from .utils import (autocast_context, cap_gpu_memory, capture_rng_state, evaluate_topk, get_device,
-                    restore_rng_state, save_checkpoint, set_seed)
+                    restore_rng_state, save_checkpoint, set_seed, topk_correct)
 
 # Settings that may change between attempts of the same run without changing results.
-NON_IDENTITY_ARGS = {"num_workers", "out_dir", "eval_every", "keep_last", "max_gpu_memory_gb"}
+NON_IDENTITY_ARGS = {"num_workers", "out_dir", "eval_every", "keep_last", "max_gpu_memory_gb",
+                     "save_predictions"}
 
 
 def parse_args(argv=None):
@@ -83,6 +87,8 @@ def parse_args(argv=None):
     p.add_argument("--num-workers", type=int, default=4)
     p.add_argument("--out-dir", required=True)
     p.add_argument("--keep-last", action="store_true", help="keep last.pt after finishing")
+    p.add_argument("--save-predictions", action="store_true",
+                   help="write predictions.csv: per-test-image label, prediction and logits")
     p.add_argument("--max-gpu-memory-gb", type=float, default=0,
                    help="cap this process's GPU memory (pilot: emulate the smallest allowed GPU)")
     args = p.parse_args(argv)
@@ -196,6 +202,32 @@ def calibrate_batchnorm(encoder, loader, device, accum_steps=1):
     return seen
 
 
+@torch.no_grad()
+def predict(model, loader, device):
+    """Logits and labels for every image of `loader`, in loader order."""
+    model.eval()
+    logits, labels = [], []
+    for inputs, targets in loader:
+        logits.append(model(inputs.to(device)).float().cpu())
+        labels.append(targets.cpu())
+    return torch.cat(logits), torch.cat(labels)
+
+
+def write_predictions(path, logits, labels):
+    """One CSV row per test image: index, label, prediction, correct, logits."""
+    predictions = logits.argmax(1)
+    header = ["index", "label", "pred", "correct"] + [f"logit_{c}" for c in range(logits.size(1))]
+    directory = os.path.dirname(path) or "."
+    with tempfile.NamedTemporaryFile("w", dir=directory, suffix=".tmp", newline="",
+                                     delete=False) as f:
+        writer = csv.writer(f)
+        writer.writerow(header)
+        for i, (row, y, p) in enumerate(zip(logits.tolist(), labels.tolist(), predictions.tolist())):
+            writer.writerow([i, y, p, int(y == p)] + [f"{v:.6g}" for v in row])
+        temporary = f.name
+    os.replace(temporary, path)
+
+
 def train_epoch(model, loader, criterion, optimizer, scaler, device, frozen, accum_steps=1):
     model.train()
     if frozen:
@@ -233,6 +265,9 @@ def main(argv=None):
     if os.path.isfile(result_path):
         with open(result_path) as f:
             if json.load(f)["identity"] == identity:
+                if args.save_predictions and not os.path.isfile(
+                        os.path.join(args.out_dir, "predictions.csv")):
+                    raise ValueError(f"{result_path} finished without predictions; use a new --out-dir")
                 print(f"Already complete: {result_path}")
                 return
         raise ValueError(f"{result_path} holds a different run; use a new --out-dir")
@@ -316,7 +351,11 @@ def main(argv=None):
     if history and history[-1]["decision"] == "stop":
         stop_reason, epoch = "plateau", history[-1]["epoch"]
 
-    test = evaluate_topk(model, eval_loader, device, ks=(1, 3))
+    # Accuracy comes from the same logits that --save-predictions writes, so they agree.
+    logits, labels = predict(model, eval_loader, device)
+    test = {k: c / labels.numel() for k, c in topk_correct(logits, labels, ks=(1, 3)).items()}
+    if args.save_predictions:
+        write_predictions(os.path.join(args.out_dir, "predictions.csv"), logits, labels)
     print(f"final | stopped at epoch {epoch} ({stop_reason}) | "
           f"test top-1 {test[1]:.4f} | test top-3 {test[3]:.4f}")
     atomic_json(result_path, {

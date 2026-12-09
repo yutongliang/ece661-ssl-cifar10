@@ -5,6 +5,10 @@
 #                             the pilot's fine-tune sub-batch (images), fixed for every run
 #   bash scripts/slurm/r50_sbatch.sh --export=ALL,MODE=linear --array=0-20%4 scripts/slurm/r50_downstream.sbatch
 #   bash scripts/slurm/r50_sbatch.sh --export=ALL,MODE=finetune,FT_MICRO=256 --array=0-7%4 scripts/slurm/r50_downstream.sbatch
+# PREDICT=1 reruns a task into results/r50/predictions/..., keeps the trained model (last.pt) and writes predictions.csv
+# (per-test-image label, prediction, logits) for paired tests and bootstrap intervals:
+#   bash scripts/slurm/r50_sbatch.sh --export=ALL,MODE=finetune,FT_MICRO=256,PREDICT=1 --array=0-7 scripts/slurm/r50_downstream.sbatch
+#   bash scripts/slurm/r50_sbatch.sh --export=ALL,MODE=linear,PREDICT=1 --array=9,19 scripts/slurm/r50_downstream.sbatch
 # Each task owns its output folder, so tasks may run in parallel. A requeued task
 # resumes from its last epoch; a finished task is skipped.
 #SBATCH --job-name=p4-r50-down
@@ -25,6 +29,8 @@ cd "$SLURM_SUBMIT_DIR"
 python_path="${ECE661_PYTHON:-$HOME/miniforge3/envs/ece661-project4/bin/python}"
 export PYTHONNOUSERSITE=1
 : "${MODE:?set MODE=linear or MODE=finetune}"
+root=results/r50; extra=()
+if [[ "${PREDICT:-0}" == 1 ]]; then root=results/r50/predictions; extra=(--save-predictions --keep-last); fi
 
 runs=(rotnet_r50_b256_lr0p1_seed0 rotnet_r50_b1024_lr0p4_seed0)
 batches=(256 1024)
@@ -39,12 +45,12 @@ case "$MODE" in
       # its features stay ~120x larger than a trained encoder's (mean squared norm
       # ~2,600 vs ~22), so LR 0.1 diverges (job 62490826_20). LR 0.001 gives about the
       # same LR x squared feature norm as the trained probes (~2.6 vs ~2.2).
-      source_args=(--arch resnet50); batch=256; out=results/r50/linear/random_init; lr=0.001
+      source_args=(--arch resnet50); batch=256; out=$root/linear/random_init; lr=0.001
     else
       (( task >= 0 && task < 20 )) || { echo "Unexpected task $task" >&2; exit 1; }
       r=$(( task / 10 )); epoch=$(( (task % 10 + 1) * 100 )); batch=${batches[$r]}
       encoder=$(printf "checkpoints/r50/%s/encoder_epoch%04d.pt" "${runs[$r]}" "$epoch")
-      source_args=(--init "$encoder"); out=$(printf "results/r50/linear/%s/epoch%04d" "${runs[$r]}" "$epoch")
+      source_args=(--init "$encoder"); out=$(printf "$root/linear/%s/epoch%04d" "${runs[$r]}" "$epoch")
     fi
     : "${lr:=$("$python_path" -c "print(0.1 * $batch / 256)")}"   # SimCLR B.6
     args=("${source_args[@]}" --freeze-encoder --fraction 1.0)
@@ -58,7 +64,7 @@ case "$MODE" in
     : "${FT_MICRO:?set FT_MICRO (fine-tune sub-batch in images) from the pilot}"
     micro=$(( FT_MICRO < 256 ? FT_MICRO : 256 ))  # never above the smallest batch, so B256 and B1024 match
     args=(--init "$encoder" --fraction "$fraction" --accum-steps $(( batch / micro )))
-    out="results/r50/finetune/${runs[$r]}/fraction${fraction}"
+    out="$root/finetune/${runs[$r]}/fraction${fraction}"
     ;;
   *) echo "Unknown MODE=$MODE" >&2; exit 1 ;;
 esac
@@ -68,5 +74,5 @@ source scripts/slurm/r50_gpu_check.sh
 requeue() { echo "Time limit near: requeueing $SLURM_JOB_ID"; scontrol requeue "$SLURM_JOB_ID"; }
 trap requeue USR1
 "$python_path" -u -m cifar_ssl.downstream "${args[@]}" --batch-size "$batch" --lr "$lr" \
-  "${common[@]}" --out-dir "$out" &
+  "${common[@]}" "${extra[@]}" --out-dir "$out" &
 wait $!

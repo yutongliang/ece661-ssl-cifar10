@@ -1,13 +1,15 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-With the encoder, pretraining budget and label budget held fixed, SimCLR outperforms SimSiam, RotNet and supervised training in every comparable setting,
-and with 1\% of the labels it already exceeds every non-SimCLR result at 10\%. Larger
-batches help SimCLR slightly, have mixed effects on SimSiam and hurt RotNet, although
-the losses we observed coincide with a smaller fine-tuning update budget rather than
-with the pretraining batch. All three SSL methods improve as more labeled data becomes
-available, and the late drop in RotNet's linear accuracy reflects the SGD probe
-rather than a loss of class information. In future work we would repeat each setting over several
-seeds, evaluate RotNet with the shared pipeline, a tuned learning rate and
-validation-based early stopping, and extend the study to other datasets, architectures
-and label budgets.
+With the encoder, pretraining budget, label subsets and evaluation protocol held fixed,
+SimCLR outperforms SimSiam, RotNet and supervised training in every comparable setting,
+and with 1\% of the labels it already exceeds every non-SimCLR result at 10\%. The
+pretraining batch size changes accuracy by at most 1.3 points for any SSL method once
+fine-tuning is held fixed. Our follow-ups also show that the downstream protocol can
+manufacture conclusions of its own, since under our first pipeline RotNet appeared to
+lose 15 points to large-batch pretraining and to forget the classes late in training, and
+both effects vanish once fine-tuning is held fixed and the probe is allowed to converge,
+so comparisons of SSL methods need to fix the evaluation as carefully as the pretraining.
+Future work should add seeds, tune RotNet's downstream
+recipe with validation-based early stopping, cover more datasets and architectures, and
+study failure modes through the misclassified test images and per-class confusion matrices.

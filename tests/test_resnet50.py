@@ -1,6 +1,7 @@
 """CPU checks for the ResNet-50 plan: encoder, accumulation, and downstream recipe."""
 import argparse
 import contextlib
+import csv
 import io
 import json
 import sys
@@ -230,6 +231,28 @@ class ResNet50PlanTests(unittest.TestCase):
         downstream.main(self.args(full, "--init", str(encoder_path)))  # skipped, no error
         with self.assertRaisesRegex(ValueError, "different run"):
             downstream.main(self.args(full, "--init", str(encoder_path), "--lr", "0.1"))
+
+    def test_predictions_match_the_reported_accuracy(self):
+        encoder_path = self.make_inputs()
+        out = self.root / "predicted"
+        downstream.main(self.args(out, "--init", str(encoder_path), "--freeze-encoder",
+                                  "--save-predictions"))
+        result = json.loads((out / "result.json").read_text())
+        with open(out / "predictions.csv", newline="") as f:
+            rows = list(csv.DictReader(f))
+        labels = data.cifar10(train=False, transform=None).targets
+        self.assertEqual([int(r["index"]) for r in rows], list(range(len(labels))))
+        self.assertEqual([int(r["label"]) for r in rows], labels)
+        logits = torch.tensor([[float(r[f"logit_{c}"]) for c in range(10)] for r in rows])
+        self.assertEqual([int(r["pred"]) for r in rows], logits.argmax(1).tolist())
+        accuracy = sum(int(r["correct"]) for r in rows) / len(rows)
+        self.assertAlmostEqual(accuracy, result["test_top1"])
+        downstream.main(self.args(out, "--init", str(encoder_path), "--freeze-encoder",
+                                  "--save-predictions"))  # complete: skipped
+        (out / "predictions.csv").unlink()
+        with self.assertRaisesRegex(ValueError, "without predictions"):
+            downstream.main(self.args(out, "--init", str(encoder_path), "--freeze-encoder",
+                                      "--save-predictions"))
 
     def test_supervised_requires_the_shared_subset(self):
         with self.assertRaisesRegex(FileNotFoundError, "shared label subset"):

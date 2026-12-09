@@ -1,0 +1,14 @@
+\begin{tabular}{@{}lllrrrr@{}}
+  \toprule
+  & Fine-tune & Updates & \multicolumn{4}{c}{Change, batch 256 $\to$ 1024} \\
+  \cmidrule(l){4-7}
+  Method & batch & at 10\% & 1\% & 3\% & 5\% & 10\% \\
+  \midrule
+  SimCLR & 256 / 256 & 20k / 20k & $+0.8$ & $+0.7$ & $+0.8$ & $+1.1$ \\
+  SimSiam & 256 / 256 & 20k / 20k & $-0.8$ & $-1.3$ & $+0.3$ & $+0.3$ \\
+  RotNet & 256 / 256 & 20k / 20k & $+0.3$ & $-1.3$ & $0.0$ & $-0.5$ \\
+  Supervised & 256 / 1024 & 20k / 5k & -- & $-3.9$ & $-5.1$ & $-11.1$ \\
+  \midrule
+  RotNet, earlier pipeline & 256 / 1024 & 1.9k / 0.4k & $-5.8$ & $-5.3$ & $-8.8$ & $-15.2$ \\
+  \bottomrule
+\end{tabular}

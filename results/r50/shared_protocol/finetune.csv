@@ -1,0 +1,9 @@
+run,method,experiment,arch,label_fraction,batch_size,test_top1,final_train_acc
+rotnet_r50_b256/fraction0.01,rotnet,finetune,resnet50,0.01,256,0.3652,0.9880
+rotnet_r50_b256/fraction0.03,rotnet,finetune,resnet50,0.03,256,0.6953,0.9880
+rotnet_r50_b256/fraction0.05,rotnet,finetune,resnet50,0.05,256,0.7376,0.9832
+rotnet_r50_b256/fraction0.1,rotnet,finetune,resnet50,0.1,256,0.8246,0.9814
+rotnet_r50_b1024/fraction0.01,rotnet,finetune,resnet50,0.01,1024,0.3682,0.9900
+rotnet_r50_b1024/fraction0.03,rotnet,finetune,resnet50,0.03,1024,0.6825,0.9813
+rotnet_r50_b1024/fraction0.05,rotnet,finetune,resnet50,0.05,1024,0.7379,0.9840
+rotnet_r50_b1024/fraction0.1,rotnet,finetune,resnet50,0.1,1024,0.8200,0.9808

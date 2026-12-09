@@ -12,8 +12,12 @@ F4  r50_probe_diagnostic SGD linear eval vs converged L-BFGS probes on standardi
 F5  r50_linear_methods  Linear-eval top-1 vs pretraining epoch, one line per method,
                         one panel per batch size (cross-method view of F1).
 
-SimCLR, SimSiam and supervised rows are read from results/r50/pengyu/ as well as
-the RotNet CSVs in results/r50/.
+Figures 1-3 of the main report are drawn by docs/report/scripts/figures.py.
+
+SimCLR, SimSiam and supervised rows are read from results/r50/pengyu/. F2 and F5 take
+RotNet from results/r50/shared_protocol/ (the same downstream scripts as the other
+methods); F1, F3 and F4 use the RotNet-pipeline CSVs in results/r50/, and F4 also draws
+the shared-protocol linear evaluation.
 
 Methods appear only when their rows exist in the CSVs, so the same script adds
 SimCLR, SimSiam and the supervised baseline once their results are merged.
@@ -42,7 +46,7 @@ BATCH_MARKERS = {256: "o", 1024: "s"}
 METHOD_COLORS = {"rotnet": "#257de0", "simclr": "#f47230", "simsiam": "#00b894",
                  "supervised": "#52514e"}
 METHOD_MARKERS = {"rotnet": "o", "simclr": "s", "simsiam": "^", "supervised": "D"}
-SURFACE, INK, INK_2, MUTED, GRID, AXIS = ("#fcfcfb", "#0b0b0b", "#52514e", "#898781",
+SURFACE, INK, INK_2, MUTED, GRID, AXIS = ("#ffffff", "#0b0b0b", "#52514e", "#898781",
                                           "#e1e0d9", "#c3c2b7")
 
 
@@ -142,7 +146,7 @@ def figure_b7(plt, acc, random_init, out_dir):
 
 def label_fraction(plt, ft, out_dir):
     methods = [m for m in ["supervised"] + METHODS if any(k[0] == m for k in ft)]
-    fig, axes = plt.subplots(1, len(BATCHES), figsize=(7.2, 3.2), dpi=200, sharey=True)
+    fig, axes = plt.subplots(1, len(BATCHES), figsize=(5.5, 1.5), dpi=300, sharey=True)
     xs = [f * 100 for f in FRACTIONS]  # numeric axis so slopes are comparable
     for ax, b in zip(axes, BATCHES):
         setup_axes(ax)
@@ -158,16 +162,15 @@ def label_fraction(plt, ft, out_dir):
         ax.set_xticks(xs, [f"{x:g}%" for x in xs])
         ax.set_xlim(0.3, 10.7)
         ax.set_ylim(20, 100)
+        ax.set_yticks([20, 40, 60, 80, 100])
         ax.set_xlabel("Labeled training images")
         ax.set_title(f"Batch {b}", fontsize=9, loc="left", color=INK)
-    axes[0].set_ylabel("Fine-tune test top-1 (%)")
+    axes[0].set_ylabel("Fine-tune top-1 (%)")
     if len(methods) > 1:
         handles, labels = axes[0].get_legend_handles_labels()
         fig.legend(handles, labels, ncol=len(handles), frameon=False, loc="upper left",
-                   bbox_to_anchor=(0.07, 1.0), fontsize=7.5)
-        fig.text(0.97, 0.005, "ResNet-50, whole network fine-tuned (supervised: trained from random weights), "
-                 "CIFAR-10 test", ha="right", va="bottom", fontsize=6.5, color=MUTED)
-        fig.subplots_adjust(left=0.08, right=0.97, top=0.84, bottom=0.17, wspace=0.08)
+                   bbox_to_anchor=(0.07, 1.02), fontsize=7)
+        fig.subplots_adjust(left=0.09, right=0.99, top=0.74, bottom=0.25, wspace=0.08)
     else:
         axes[-1].text(1.0, 1.04, f"{NAMES[methods[0]]} fine-tune, ResNet-50, CIFAR-10 test",
                       transform=axes[-1].transAxes, ha="right", va="bottom", fontsize=6.5, color=MUTED)
@@ -217,10 +220,11 @@ def pretext(plt, curves, acc, out_dir):
 
 
 # F4 probe identities (validated as a 3-slot categorical set; direct labels carry identity).
-PROBES = [  # key, label, color, linestyle, marker
-    ("sgd", "SGD linear eval (shared recipe), layer4", "#257de0", "-", "o"),
-    ("layer4", "L-BFGS, standardized layer4 (2048-d)", "#ee7fac", "-", "s"),
-    ("layer3", "L-BFGS, standardized layer3 (1024-d)", "#008a17", (0, (4, 2)), "^"),
+PROBES = [  # key, label, color, linestyle, marker (4 slots validated with the dataviz script)
+    ("shared", "SGD, shared probe", "#f2a600", "-", "D"),
+    ("sgd", "SGD, RotNet probe", "#257de0", "-", "o"),
+    ("layer4", "L-BFGS, layer4", "#ee7fac", "-", "s"),
+    ("layer3", "L-BFGS, layer3", "#008a17", (0, (4, 2)), "^"),
 ]
 RUNS = {256: "rotnet_r50_b256_lr0p1_seed0", 1024: "rotnet_r50_b1024_lr0p4_seed0"}
 
@@ -242,17 +246,21 @@ def load_diagnostic(diag_dir, l2="0.001"):
     return lbfgs, long_sgd
 
 
-def diagnostic(plt, acc, lbfgs, long_sgd, out_dir):
+def diagnostic(plt, acc, lbfgs, long_sgd, out_dir, shared=None):
     if not lbfgs:
         return
-    fig, axes = plt.subplots(1, len(BATCHES), figsize=(7.2, 3.4), dpi=200, sharey=True)
+    fig, axes = plt.subplots(1, len(BATCHES), figsize=(5.5, 1.6), dpi=300, sharey=True)
     for ax, b in zip(axes, BATCHES):
         setup_axes(ax)
-        series = {"sgd": [(e, acc.get(("rotnet", b, e))) for e in EPOCHS],
+        shared = shared or {}
+        series = {"shared": [(e, shared.get(("rotnet", b, e))) for e in EPOCHS],
+                  "sgd": [(e, acc.get(("rotnet", b, e))) for e in EPOCHS],
                   "layer4": [(e, lbfgs.get((b, "layer4", e))) for e in EPOCHS],
                   "layer3": [(e, lbfgs.get((b, "layer3", e))) for e in EPOCHS]}
         for key, label, color, style, marker in PROBES:
             pts = [(e, y) for e, y in series[key] if y is not None]
+            if not pts:
+                continue
             ax.plot(*zip(*pts), color=color, linewidth=2, linestyle=style, marker=marker,
                     markersize=4.5, markeredgecolor=SURFACE, markeredgewidth=1, label=label)
             ax.annotate(f"{pts[-1][1]:.1f}", pts[-1], xytext=(6, 0), textcoords="offset points",
@@ -261,24 +269,21 @@ def diagnostic(plt, acc, lbfgs, long_sgd, out_dir):
         if ext:
             ax.plot(*zip(*ext), linestyle="none", marker="D", markersize=5,
                     markerfacecolor=SURFACE, markeredgecolor="#257de0", markeredgewidth=1.4,
-                    label="SGD linear eval, 300-epoch cap")
+                    label="SGD, RotNet probe, 300 epochs")
             for e, y in ext:
-                last = e == EPOCHS[-1]
-                ax.annotate(f"{y:.1f}", (e, y), xytext=(-8, 0) if last else (0, 7),
-                            textcoords="offset points", ha="right" if last else "center",
-                            va="center" if last else "bottom", fontsize=6.5, color=INK_2)
-        ax.set_xticks(EPOCHS, [str(e) if e % 200 == 0 or e == 100 else "" for e in EPOCHS])
+                ax.annotate(f"{y:.1f}", (e, y), xytext=(0, -7), textcoords="offset points",
+                            ha="center", va="top", fontsize=6, color=INK_2)
+        ax.set_xticks(EPOCHS, [str(e) if e % 200 == 0 else "" for e in EPOCHS])
         ax.set_xlim(60, 1090)
-        ax.set_ylim(50, 92)
+        ax.set_ylim(15, 95)
+        ax.set_yticks([20, 40, 60, 80])
         ax.set_xlabel("Pretraining epochs")
         ax.set_title(f"Batch {b}", fontsize=9, loc="left", color=INK)
     axes[0].set_ylabel("Test top-1 (%)")
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, ncol=2, frameon=False, loc="upper left", fontsize=7,
-               bbox_to_anchor=(0.07, 1.0), handlelength=2.2, columnspacing=1.5)
-    fig.text(0.97, 0.005, "Frozen RotNet ResNet-50 encoders, CIFAR-10 test. L-BFGS: logistic regression, "
-             "L2 1e-3, no augmentation", ha="right", va="bottom", fontsize=6.5, color=MUTED)
-    fig.subplots_adjust(left=0.08, right=0.96, top=0.76, bottom=0.17, wspace=0.08)
+    fig.legend(handles, labels, ncol=len(handles), frameon=False, loc="upper center", fontsize=6,
+               bbox_to_anchor=(0.52, 1.02), handlelength=1.6, columnspacing=0.9, handletextpad=0.4)
+    fig.subplots_adjust(left=0.09, right=0.95, top=0.78, bottom=0.23, wspace=0.08)
     save(fig, out_dir, "r50_probe_diagnostic")
 
 
@@ -297,10 +302,6 @@ def linear_methods(plt, acc, random_init, out_dir):
                     markersize=5, markeredgecolor=SURFACE, markeredgewidth=1.2, label=NAMES[m])
             ax.annotate(f"{pts[-1][1]:.1f}", pts[-1], xytext=(6, 0), textcoords="offset points",
                         va="center", fontsize=6.5, color=INK_2)
-            if m == "rotnet":
-                peak = max(pts, key=lambda p: p[1])
-                ax.annotate(f"peak {peak[1]:.1f}", peak, xytext=(0, 7), textcoords="offset points",
-                            ha="center", fontsize=6.5, color=INK_2)
         if random_init is not None and b == 256:
             ax.axhline(random_init, color=MUTED, linewidth=1, linestyle=(0, (4, 3)))
             ax.annotate(f"random-init encoder {random_init:.1f}", (1000, random_init),
@@ -336,14 +337,18 @@ def main():
                          "pdf.fonttype": 42})
 
     team = os.path.join(args.results, "pengyu")
+    shared = os.path.join(args.results, "shared_protocol")
+    # RotNet pipeline (F1, F3, F4) and shared protocol (F2, F5; every method scored alike).
     acc, random_init = load_linear(os.path.join(args.results, "linear.csv"),
                                    os.path.join(team, "linear.csv"))
-    ft = load_finetune(os.path.join(args.results, "finetune.csv"), os.path.join(team, "finetune.csv"))
+    acc_shared, _ = load_linear(os.path.join(shared, "linear.csv"), os.path.join(team, "linear.csv"))
+    ft_shared = load_finetune(os.path.join(shared, "finetune.csv"), os.path.join(team, "finetune.csv"))
     figure_b7(plt, acc, random_init, out_dir)
-    label_fraction(plt, ft, out_dir)
-    linear_methods(plt, acc, random_init, out_dir)
+    label_fraction(plt, ft_shared, out_dir)
+    linear_methods(plt, acc_shared, None, out_dir)
     pretext(plt, load_pretext(os.path.join(args.results, "pretrain")), acc, out_dir)
-    diagnostic(plt, acc, *load_diagnostic(os.path.join(args.results, "diagnostics")), out_dir)
+    diagnostic(plt, acc, *load_diagnostic(os.path.join(args.results, "diagnostics")), out_dir,
+               shared=acc_shared)
 
 
 if __name__ == "__main__":

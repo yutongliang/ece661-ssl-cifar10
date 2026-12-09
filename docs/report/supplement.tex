@@ -20,22 +20,24 @@
 
 \begin{table}[h]
   \caption{Linear evaluation top-1 (\%) of every saved encoder, trained on all labels.
-  RotNet encoders are probed with the RotNet pipeline and SimCLR and SimSiam encoders with
-  the pipeline of Pengyu's runs (Table~2 of the main report). SimCLR and SimSiam values
+  All rows use the shared probe of the main report, except the rows marked as the
+  earlier RotNet probe (Table~2 of the main report). SimCLR and SimSiam values
   come from the saved metric files in \texttt{SimCLR\_SimSiam/results/linear}.}
   \centering\small
   \begin{tabular}{@{}llrrrrrrrrrr@{}}
     \toprule
     Method & Batch & 100 & 200 & 300 & 400 & 500 & 600 & 700 & 800 & 900 & 1000 \\
     \midrule
-    RotNet  & 256  & 70.5 & 70.9 & 72.1 & 71.4 & 70.7 & 70.7 & 68.7 & 64.5 & 58.1 & 54.2 \\
+    RotNet  & 256  & 46.2 & 41.7 & 39.2 & 38.7 & 34.3 & 37.3 & 38.4 & 34.0 & 26.0 & 20.5 \\
+            & 1024 & 46.2 & 45.8 & 38.0 & 39.1 & 41.1 & 37.5 & 38.0 & 26.3 & 24.4 & 21.3 \\
+    RotNet, earlier probe & 256  & 70.5 & 70.9 & 72.1 & 71.4 & 70.7 & 70.7 & 68.7 & 64.5 & 58.1 & 54.2 \\
             & 1024 & 69.8 & 70.9 & 71.8 & 71.4 & 72.3 & 72.0 & 71.1 & 67.3 & 58.5 & 53.8 \\
     SimSiam & 256  & 67.1 & 80.1 & 85.0 & 86.3 & 86.3 & 85.9 & 86.1 & 86.0 & 85.7 & 85.8 \\
             & 1024 & 72.5 & 80.9 & 83.8 & 85.3 & 85.6 & 87.0 & 88.1 & 88.1 & 88.0 & 88.1 \\
     SimCLR  & 256  & 84.3 & 87.7 & 90.1 & 91.1 & 91.8 & 92.4 & 92.5 & 92.4 & 92.6 & 92.7 \\
             & 1024 & 82.0 & 85.4 & 87.6 & 88.6 & 90.3 & 92.0 & 92.6 & 93.0 & 93.3 & 93.1 \\
     \midrule
-    \multicolumn{12}{@{}l}{Random-init encoder (batch-norm recalibrated, LR 0.001): 24.8} \\
+    \multicolumn{12}{@{}l}{Random-init encoder, earlier RotNet probe (batch-norm recalibrated, LR 0.001): 24.8} \\
     \bottomrule
   \end{tabular}
 \end{table}
