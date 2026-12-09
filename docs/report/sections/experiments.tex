@@ -86,8 +86,8 @@ only 5.1 points above the supervised baseline with 500 labels.
 
 In Figure~\ref{fig:b7}, SimCLR improves steadily from 84.3\% at epoch 100 to 92.7\% at
 epoch 1{,}000 at batch 256, and our batch-1024 run ends at 93.1\%, 0.9 points below the
-best tuned result of the paper. Batch 256 leads by 2.3 to 2.5 points over the first 300 epochs and batch 1024 is
-ahead from epoch 700 onward. This reverses SimCLR's ImageNet finding that large
+best tuned result of the paper. Batch 256 leads by 2.3 to 2.5 points over the first 300 epochs, whereas batch 1024's
+later lead is at most 0.7 points, within test-set noise. This reverses SimCLR's ImageNet finding that large
 batches help most in short training~\citep{chen2020simclr}, possibly because batch 1024
 takes four times fewer steps per epoch or because linear LR scaling with LARS is too
 aggressive at that batch size. SimSiam at batch 256 levels off around epoch 400,
@@ -163,11 +163,9 @@ retaining the class information.
 
 We ran every setting once, with one learning rate per method and batch size and only on
 CIFAR-10 with one ResNet-50 configuration, so we cannot estimate run-to-run variance.
-Test-set sampling alone limits what a single run can resolve, since with 10{,}000 test
-images the 95\% binomial interval for a difference between two accuracies is about
+With 10{,}000 test images, the 95\% binomial interval for a difference between two accuracies is about
 $\pm$0.8 points near 90\% and $\pm$1.2 points near 75\%. Every ranking of methods and
-every trend over pretraining in Section~\ref{sec:length} clears this margin, whereas the
-batch effects of SimSiam and RotNet in Table~\ref{tab:batch} fall inside it, and SimCLR's
+the larger trends in Section~\ref{sec:length} clear this margin, whereas SimCLR's late batch-1024 lead and the batch effects of SimSiam and RotNet in Table~\ref{tab:batch} fall inside it, and SimCLR's
 batch-1024 gain exceeds it only at 10\% labels, although it has the same sign at all four
 fractions. The shared linear probe, which the SimCLR paper tuned for contrastive
 features, suits RotNet poorly (Section~\ref{sec:ablation}), so RotNet's linear numbers do not
