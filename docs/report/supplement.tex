@@ -3,8 +3,11 @@
 \usepackage[preprint]{neurips_2026}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage{hyperref,url,booktabs,amsmath,graphicx,xcolor,caption}
+\usepackage{hyperref,url,booktabs,amsmath,graphicx,xcolor,caption,float}
+\definecolor{linkblue}{RGB}{31,78,140}
+\hypersetup{colorlinks=true,allcolors=linkblue}
 \captionsetup{font=small}
+\captionsetup[table]{skip=5pt}
 \graphicspath{{../../results/r50/figures/}{../../results/rotnet/}}
 \renewcommand{\thesection}{S\arabic{section}}
 \renewcommand{\thetable}{S\arabic{table}}
@@ -18,10 +21,16 @@
 
 \section{Per-checkpoint linear evaluation}
 
-\begin{table}[h]
+All ResNet-50 runs of the main comparison were trained on Duke's DCC cluster with NVIDIA RTX A5000,
+RTX 5000 Ada and RTX 6000 Ada GPUs. At batch 1024, RotNet accumulates gradients over four sub-batches of
+256 images so that batch normalization sees the same $256\times4$ rotated inputs at both batch sizes,
+while SimCLR and SimSiam are trained on two GPUs, with SimCLR gathering its negatives across both GPUs
+and SimSiam synchronizing its batch-normalization statistics.
+
+\begin{table}[H]
   \caption{Linear evaluation top-1 (\%) of every saved encoder, trained on all labels.
   All rows use the shared probe of the main report, except the rows marked as the
-  earlier RotNet probe (Table~2 of the main report). SimCLR and SimSiam values
+  earlier RotNet probe (Table~\ref{tab:downstream}). SimCLR and SimSiam values
   come from the saved metric files in \texttt{SimCLR\_SimSiam/results/linear}.}
   \centering\small
   \begin{tabular}{@{}llrrrrrrrrrr@{}}
@@ -36,28 +45,120 @@
             & 1024 & 72.5 & 80.9 & 83.8 & 85.3 & 85.6 & 87.0 & 88.1 & 88.1 & 88.0 & 88.1 \\
     SimCLR  & 256  & 84.3 & 87.7 & 90.1 & 91.1 & 91.8 & 92.4 & 92.5 & 92.4 & 92.6 & 92.7 \\
             & 1024 & 82.0 & 85.4 & 87.6 & 88.6 & 90.3 & 92.0 & 92.6 & 93.0 & 93.3 & 93.1 \\
+    RotCLR (after poster) & 256 & 83.4 & 86.5 & 86.8 & 86.8 & 85.9 & 86.2 & 85.7 & 85.6 & 86.0 & 85.9 \\
     \midrule
     \multicolumn{12}{@{}l}{Random-init encoder, earlier RotNet probe (batch-norm recalibrated, LR 0.001): 24.8} \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-\begin{figure}[h]
+\begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth]{r50_figure_b7}
   \caption{The same data as bars in the format of SimCLR Figure B.7, one panel per method.}
 \end{figure}
 
-\begin{figure}[h]
+\begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth]{r50_rotnet_pretext}
   \caption{RotNet pretext accuracy (rotation, top) keeps rising while linear
   evaluation of the classes (bottom) falls after epoch 500.}
 \end{figure}
 
+\section{Gain over training from scratch}
+
+\begin{table}[H]
+  \caption{Fine-tune top-1 gain (points) of each SSL method over training from scratch on
+  the same labeled subset, and each method's own gain from 1\% to 10\% labels (batch 256).
+  Differences are computed from unrounded accuracies, here and in Table~\ref{tab:batch}.}
+  \label{tab:gain}
+  \centering\small
+  \input{tables/gain}
+\end{table}
+
+\section{Evaluation protocols and the effect of the fine-tuning budget}
+
+\begin{table}[H]
+  \caption{The shared downstream protocol used for every number in the main results table of the report,
+  and the earlier RotNet pipeline, whose linear probe the report keeps as a second RotNet probe. Both use Nesterov SGD (momentum 0.9) without weight decay and a
+  fine-tuning LR of $0.05\times B/256$, except that the supervised run with 3\% of the
+  labels at batch 1024 uses 0.1 because training failed at 0.2. Update counts are for the 10\% subset.}
+  \label{tab:downstream}
+  \centering\small
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    & Shared protocol (all methods) & Earlier RotNet pipeline \\
+    \midrule
+    Linear eval batch, LR & 512, 0.2 & $B$ of pretraining, $0.1\times B/256$ \\
+    LR schedule & cosine, 10-epoch warm-up for fine-tuning & constant, $\times0.1$ at a loss plateau \\
+    Length & 100 (linear), 1{,}000 (fine-tuning) epochs & $\leq$100 epochs of 5{,}000 images \\
+    Fine-tuning batch & 256 (supervised: 256 or 1024) & pretraining batch (256 or 1024) \\
+    Updates, $B{=}256$ / $1024$ & 20{,}000 / 5{,}000 & $\leq$1{,}900 / $\leq$400 \\
+    Augmentation & resized crop, flip & crop with padding 4, flip \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Our first RotNet fine-tuning used the pretraining batch for at most 100 epochs, which left the
+batch-1024 encoder with at most 400 updates and training accuracy at 83\%. It showed a
+15.2-point loss from batch 256 to 1024 at 10\% labels (81.1\% to 65.9\%) that disappears under
+the shared protocol (82.5\% to 82.0\%), so the report uses only shared-protocol fine-tuning.
+
+\begin{table}[H]
+  \caption{Change in fine-tune top-1 (points) from batch 256 to batch 1024, with each
+  run's fine-tuning batch and number of updates at 10\% labels.}
+  \label{tab:batch}
+  \centering\small
+  \input{tables/batch}
+\end{table}
+
+\section{RotCLR analysis (added after the poster session)}
+
+Both tables use converged L-BFGS probes on the frozen features, fitted as in
+Section~4.4 of the report, so the upright accuracies differ slightly from the shared linear
+evaluation. ``Recomputed'' replaces the running statistics of batch normalization by their average over
+upright SimCLR views of the training images, applied to both methods.
+
+\begin{table}[H]
+  \caption{Class probe fitted on upright training images, by pretraining epoch, and three measures of
+  rotation sensitivity at epoch 1{,}000: class accuracy on test images rotated by
+  $90^\circ$, $180^\circ$ and $270^\circ$ (mean), accuracy of a probe that predicts the angle (chance
+  25\%), and cosine similarity between an image and its rotated copies.}
+  \label{tab:rotation}
+  \centering\small\setlength{\tabcolsep}{4.5pt}
+  \begin{tabular}{@{}llrrrrrrrrr@{}}
+    \toprule
+    & & \multicolumn{6}{c}{Upright test images, top-1 (\%)} & \multicolumn{3}{c}{Rotation, epoch 1{,}000} \\
+    \cmidrule(lr){3-8}\cmidrule(l){9-11}
+    Method & Batch-norm statistics & 100 & 200 & 300 & 500 & 700 & 1000 & Rotated & Angle & Cosine \\
+    \midrule
+    SimCLR & as trained & 85.0 & 88.0 & 90.3 & 91.5 & 92.0 & 91.9 & 35.9 & 68.0 & 0.31 \\
+           & recomputed & 85.5 & 88.7 & 90.5 & 91.4 & 92.0 & 91.8 & 35.8 & 67.9 & 0.32 \\
+    \midrule
+    RotCLR & as trained & 85.1 & 86.6 & 86.8 & 85.0 & 84.5 & 84.1 & 73.0 & 48.8 & 0.82 \\
+           & recomputed & 88.5 & 90.5 & 90.9 & 90.7 & 90.5 & 90.1 & 42.6 & 63.6 & 0.36 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[H]
+  \caption{Per-class accuracy of RotCLR minus SimCLR (points) on upright test images, epoch 1{,}000,
+  1{,}000 test images per class.}
+  \label{tab:perclass}
+  \centering\footnotesize\setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{@{}lrrrrrrrrrr@{}}
+    \toprule
+    Statistics & plane & car & bird & cat & deer & dog & frog & horse & ship & truck \\
+    \midrule
+    As trained & $-4.8$ & $-5.6$ & $-11.7$ & $-12.5$ & $-13.0$ & $-4.8$ & $-5.8$ & $-11.1$ & $-5.1$ & $-4.0$ \\
+    Recomputed & $-0.8$ & $-0.6$ & $-3.7$ & $-1.1$ & $-4.2$ & $-0.7$ & $-2.3$ & $-2.2$ & $-0.9$ & $-0.3$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
 \section{ResNet-20 RotNet study}
 
-Before the team moved to ResNet-50, we ran the course's suggested ResNet-20 for RotNet.
+Before the team moved to ResNet-50, we ran the course's assigned ResNet-20 for RotNet only.
 \textbf{Batch size and duration:} 15 pretraining runs (batch 256--4096, LR 0.03/0.1/0.3,
 1{,}000 epochs) and 150 frozen probes on stage-3 features (Adam, standardized features).
 The prespecified encoder (batch 1024, LR 0.1, epoch 1{,}000) scores 65.97\%, against
@@ -65,14 +166,14 @@ The prespecified encoder (batch 1024, LR 0.1, epoch 1{,}000) scores 65.97\%, aga
 \textbf{Limited labels:} fine-tuning that encoder beats training from scratch by 10.9
 points at 1\% of the labels but is within 2 points from 5\% on (Table~\ref{tab:r20}).
 
-\begin{figure}[h]
+\begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth]{rotnet_figure_b7}
   \caption{ResNet-20 RotNet frozen-probe accuracy by checkpoint and batch size; bars
   are the mean over three learning rates, error bars the sample standard deviation.}
 \end{figure}
 
-\begin{table}[h]
+\begin{table}[H]
   \caption{ResNet-20, CIFAR-10 test top-1 (\%), seed 0.}
   \label{tab:r20}
   \centering\small

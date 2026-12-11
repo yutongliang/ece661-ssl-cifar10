@@ -1,0 +1,9 @@
+\begin{center}
+\fcolorbox{linkblue}{newrow}{\begin{minipage}{0.96\linewidth}
+\textbf{\textcolor{linkblue}{Additional experiment beyond the basic requirements: combining rotation with SimCLR}}\\[2pt]
+\textbf{Motivation.} At the poster session (December 9, 2026) a TA asked whether RotNet and SimCLR could be combined, so we designed, trained and analyzed RotCLR (\textbf{Section~\ref{sec:rotclr}}).\\
+\textbf{Result.} It trails SimCLR on upright images but doubles accuracy on rotated ones (73\% vs.\ 36\%).\\
+\textbf{Analysis.} With the weights fixed, recomputing its batch-norm statistics on upright images cuts its
+linear-probe gap from 7.8 to 1.7 points (\textbf{Figure~\ref{fig:rotclr}}).
+\end{minipage}}
+\end{center}

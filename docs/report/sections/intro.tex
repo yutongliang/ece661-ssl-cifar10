@@ -3,7 +3,7 @@
 
 Self-supervised learning (SSL) trains an encoder on a \emph{pretext task} defined by
 the images themselves and then uses it as the starting point for a classifier trained
-on the few labels that are available. Among the many pretext tasks proposed, three families have been especially influential.
+on the few labels that are available. We study three influential ones.
 RotNet~\citep{gidaris2018rotnet} predicts which rotation was applied to an image,
 SimCLR~\citep{chen2020simclr} contrasts two augmented views of the same image against
 views of other images, and SimSiam~\citep{chen2021simsiam} predicts the embedding of one
@@ -16,26 +16,24 @@ point if only 500 CIFAR-10 images can be labeled and all three share one ResNet-
 1{,}000 epochs, and how the answer changes with the label budget, pretraining length and
 batch size.
 
-Course Project~4 asks for a reproduction of SimCLR, a comparison with supervised
-learning under limited labels, and a comparison with RotNet. We replaced the suggested
-ResNet-20 with the ResNet-50 that SimCLR uses for CIFAR-10 (Appendix~B.9
-of~\citep{chen2020simclr}) so that our SimCLR numbers can be checked directly against
-the paper, and we moved a completed ResNet-20 RotNet study to the supplement so that the
-main text can focus on the contributions listed below.
+Course Project~4 asks for a reproduction of SimCLR with a ResNet-20, a comparison with supervised
+learning under limited labels, and a comparison with RotNet. Instead of the assigned ResNet-20 we
+train the larger ResNet-50 that the SimCLR paper uses on CIFAR-10, which makes the reproduction more faithful
+and lets us compare directly with the published result. Only the RotNet study in the supplement uses a ResNet-20. Beyond the basic requirements, we add SimSiam, a second batch size, a
+probe analysis and RotCLR.
 \begin{itemize}
   \item We pretrain SimCLR, SimSiam and RotNet on the same ResNet-50 for 1{,}000 epochs
   at batch sizes 256 and 1024, and evaluate every encoder and a supervised baseline with one shared protocol, by
   frozen linear evaluation and by fine-tuning on the same class-balanced 1/3/5/10\%
-  label subsets. The study comprises 97 runs (6 pretraining runs, 60 linear evaluations, 24
-  fine-tunes and 7 supervised baselines).
-  \item We find that SimCLR is by far the most label-efficient of the three methods,
-  since fine-tuning it on 1\% of the labels (89.1\%) already exceeds every result of the
-  other methods and of the supervised baseline at 10\%.
-  \item Our SimCLR reproduction reaches 93.1\% linear evaluation accuracy, compared with
-  94.0\% in the paper, from a single run with one learning rate rather than the paper's
-  sweep over learning rates and temperatures.
-  \item Once fine-tuning is held fixed, the pretraining batch size changes fine-tuning
-  accuracy by at most 1.3 points for every SSL method, and a follow-up analysis shows that
-  the late drop in RotNet's linear accuracy reflects the probe rather than a loss of class
-  information.
+  label subsets. The study comprises 97 runs.
+  \item SimCLR is by far the most label-efficient of the three methods, since with 1\% of the
+  labels (89.1\%) it already exceeds SimSiam, RotNet and supervised training at 10\%.
+  \item Our SimCLR reproduction reaches 93.1\% linear evaluation accuracy against
+  94.0\% in the paper, without the paper's sweep over learning rates and temperatures.
+  \item The pretraining batch size changes fine-tuning accuracy by at most 1.3 points for every SSL
+  method, and the late drop in RotNet's linear accuracy reflects the probe rather than a loss of
+  class information.
+  \item \textbf{Added after the poster session:} prompted by a TA's question, we combine rotation and SimCLR in
+  RotCLR (Section~\ref{sec:rotclr}, 15 more runs) and show that most of its
+  linear-probe gap closes when batch-norm statistics are recomputed.
 \end{itemize}

@@ -1,0 +1,16 @@
+{
+  "format": "cifar10-low-label-result-v1",
+  "initialization": "ssl_finetune",
+  "test_top1_accuracy": 0.8949,
+  "correct": 8949,
+  "total": 10000,
+  "label_percent": 5,
+  "num_labeled_examples": 2500,
+  "batch_size": 256,
+  "initial_learning_rate": 0.05,
+  "warmup_epochs": 10,
+  "epochs": 1000,
+  "seed": 0,
+  "init_checkpoint": "checkpoints/r50/rotclr_b256_lr1.5_seed0/epoch_1000.pt",
+  "pretraining_format": "simclr-b9-v1"
+}

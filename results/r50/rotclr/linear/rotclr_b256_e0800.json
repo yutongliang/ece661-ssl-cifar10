@@ -1,0 +1,37 @@
+{
+  "accuracy": 0.8559,
+  "test_top1_accuracy": 0.8559,
+  "correct": 8559,
+  "total": 10000,
+  "pretraining_epoch": 800,
+  "pretraining_method": "simclr",
+  "pretraining_args": {
+    "data_dir": "data",
+    "output_dir": "checkpoints/r50/rotclr_b256_lr1.5_seed0",
+    "batch_size": 256,
+    "learning_rate": 1.5,
+    "epochs": 1000,
+    "checkpoint_every": 100,
+    "temperature": 0.5,
+    "weight_decay": 1e-06,
+    "warmup_epochs": 10,
+    "rot_views": 3,
+    "num_workers": 14,
+    "seed": 0,
+    "resume": false,
+    "no_amp": false,
+    "max_steps": 0,
+    "stop_after_epoch": null
+  },
+  "linear_eval": {
+    "checkpoint": "/work/yl1064/ece661-r50/checkpoints/r50/rotclr_b256_lr1.5_seed0/epoch_0800.pt",
+    "data_dir": "/work/yl1064/ece661-r50/data",
+    "output": "/work/yl1064/ece661-r50/results/r50/rotclr/linear/rotclr_b256_e0800.json",
+    "batch_size": 512,
+    "eval_batch_size": 256,
+    "epochs": 100,
+    "num_workers": 4,
+    "seed": 0,
+    "learning_rate": 0.2
+  }
+}

@@ -1,0 +1,42 @@
+\section{Additional experiment after the poster session: RotCLR}
+\label{sec:rotclr}
+
+\textbf{Motivation.} A TA asked whether combining RotNet and SimCLR would give a better result. RotNet learns to \emph{recognize} rotation, whereas RotCLR is trained to \emph{ignore} it.
+
+\textbf{Method.} Each image contributes five views with independent SimCLR augmentations, two
+upright and one each rotated by $90^\circ$, $180^\circ$ and $270^\circ$. With $P(i)$ the other
+four views of the image behind view $i$, we average NT-Xent over the positives, the form of
+the supervised contrastive loss~\citep{khosla2020supcon} with image identity in place of labels,
+\begin{equation}
+  \mathcal{L}_{\text{RotCLR}} = -\frac{1}{5N}\sum_{i=1}^{5N}\frac{1}{4}\sum_{p\in P(i)}
+  \log\frac{\exp(\mathrm{sim}(z_i,z_p)/\tau)}{\sum_{k\neq i}\exp(\mathrm{sim}(z_i,z_k)/\tau)} .
+\end{equation}
+All other settings match our batch-256 SimCLR run. The extra views mean rotation is not isolated.
+
+\begin{figure}[h]
+  \centering
+  \begin{minipage}[c]{0.645\linewidth}
+    \includegraphics[width=\linewidth]{fig_rotclr}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.335\linewidth}
+  \captionsetup{justification=raggedright,singlelinecheck=false}
+  \caption{\textbf{New since the poster session.} A converged probe fitted on upright images and
+  tested on upright images (left) and on rotated ones (right, epoch 1{,}000, mean of three angles).
+  Recomputing batch-norm statistics recovers most of RotCLR's loss but removes most of its gain, and moves SimCLR by at
+  most 0.7 points (Table~S5).}
+  \label{fig:rotclr}
+  \end{minipage}
+\end{figure}
+
+\textbf{Results.} RotCLR scores below SimCLR in every column of Table~\ref{tab:main}, in agreement with
+published results on rotation invariance (Section~\ref{sec:related}). Its 6.7-point loss in linear evaluation is
+close to the 5.7 points that \citet{dangovski2022essl} report on CIFAR-10 with a ResNet-18. The fine-tuning gap
+narrows from 2.4 points with 1\% of the labels to 0.8 with 10\%, whereas the linear gap widens from 1.0
+point at epoch 100 because RotCLR stops improving after epoch 300.
+
+\textbf{Analysis.} Converged probes on the frozen features (Figure~\ref{fig:rotclr}, Table~S5) show that RotCLR is less sensitive to rotation. They recover the angle with 48.8\% accuracy,
+against 68.0\% for SimCLR, and a class probe fitted on upright images reaches 73.0\% on rotated test
+images, against 35.9\%. On upright images the same probe trails SimCLR by 7.8 points, with the largest losses on deer, cat and bird. Most of this gap depends on batch normalization, whose running
+statistics mix upright and rotated batches. After we recompute them on upright images for both methods,
+RotCLR leads SimCLR by 3.0 points
+at epoch 100 and trails it by only 1.7 at epoch 1{,}000, but its rotated accuracy also falls to 42.6\%, so these statistics account for much of both effects. The rotation studies we cite do not examine this effect.

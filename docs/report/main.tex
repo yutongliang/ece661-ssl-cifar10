@@ -12,11 +12,17 @@
 \usepackage{amsmath,amsfonts}
 \usepackage{nicefrac}
 \usepackage{microtype}
-\usepackage{xcolor}
+\usepackage[table]{xcolor}
 \usepackage{graphicx}
 \usepackage{multirow}
 \usepackage{caption}
 \captionsetup{font=small}
+\captionsetup[table]{skip=5pt}
+% Colored link text instead of boxes around every link.
+\definecolor{linkblue}{RGB}{31,78,140}
+\hypersetup{colorlinks=true,allcolors=linkblue}
+% Shading for the RotCLR material added after the poster session.
+\definecolor{newrow}{RGB}{226,238,250}
 % Up to three floats at the top of a page, so each figure and table stays next to its section.
 \setcounter{topnumber}{3}
 \setcounter{totalnumber}{4}
@@ -24,6 +30,8 @@
 \graphicspath{{../../results/r50/figures/}{figures/}}
 % Open items for the team; \todo{} prints in red so none survive to the PDF unnoticed.
 \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\input{sections/rotclr_numbers}
 
 \title{Contrast, Predict, or Rotate?\\Self-Supervised Pretraining When Labels Are Scarce}
 
@@ -36,10 +44,12 @@
 \maketitle
 
 \input{sections/abstract}
+\input{sections/new_since_poster}
 \input{sections/intro}
 \input{sections/related}
 \input{sections/method}
 \input{sections/experiments}
+\input{sections/rotclr}
 \input{sections/conclusion}
 
 \bibliographystyle{plainnat}

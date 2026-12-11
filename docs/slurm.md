@@ -1,12 +1,15 @@
 # Running jobs on DCC
 
-The ResNet-50 comparison ([plan](experiments.md)) runs from its own DCC folder,
+The ResNet-50 comparison ([results and recipes](experiments.md)) runs from its own DCC folder,
 `/work/yl1064/ece661-r50`, which holds this checkout, the shared
 [subsets](../subsets/), and a `data` link to the existing CIFAR-10 download. The
 [ResNet-20 RotNet study](../results/rotnet/README.md) is complete; its commands
 follow in the later sections.
 
 ## ResNet-50 RotNet
+
+Steps 3–5 are the earlier RotNet pipeline. The final results come from step 7, the
+[shared downstream recipe](experiments.md#downstream-recipe).
 
 Run every command from the ResNet-50 folder. Submit through
 `scripts/slurm/r50_sbatch.sh`, which accepts **any free GPU with at least 24 GB**
@@ -24,6 +27,7 @@ ECE662's `scripts/grid_driver.py`). Each job also refuses a GPU under 22 GiB.
 | 4. Fine-tune | `bash scripts/slurm/r50_sbatch.sh --export=ALL,MODE=finetune,FT_MICRO=<FT_MICRO> --array=0-7%4 scripts/slurm/r50_downstream.sbatch` | Both epoch-1,000 encoders at 1, 3, 5, and 10% labels | ✅ Done, 8/8: job 62490827 (Nov 23) |
 | 5. Collect | `python scripts/collect_r50.py` | Merges `results/r50/*/**/result.json` into `results/r50/linear.csv` and `finetune.csv`; lists missing runs | ✅ Done (Nov 25): 21 linear + 8 fine-tune rows, none missing |
 | 6. Probe ablation | `bash scripts/slurm/r50_sbatch.sh --array=0-2 scripts/slurm/r50_probe_diag.sbatch` | Task 0: converged L-BFGS probes on standardized `layer4` and `layer3` features of all 20 checkpoints. Tasks 1–2: batch-256 linear eval at epochs 300 and 1,000 with a 300-epoch cap. Writes `results/r50/diagnostics/` | ✅ Done, job 62694976 (Nov 25); copied to the repo Nov 28 |
+| 7. Shared protocol | `bash scripts/slurm/r50_sbatch.sh --array=0-27 scripts/slurm/r50_rotnet_shared_protocol.sbatch` | Tasks 0–7: fine-tune both epoch-1,000 encoders at 1, 3, 5, 10% labels. Tasks 8–27: linear evaluation of all 20 checkpoints. Writes `results/r50/shared_protocol/` | ✅ Done, 28/28: job 63398095 (Dec 6) |
 
 - **Fixed sub-batches:** a run splits each batch into sub-batches of a fixed size
   and accumulates their gradients. The gradient matches the full batch; batch norm
@@ -37,6 +41,16 @@ ECE662's `scripts/grid_driver.py`). Each job also refuses a GPU under 22 GiB.
   is skipped, so resubmitting an array only runs what is missing.
 - **Order:** submit linear eval and fine-tuning after pretraining has written the
   encoders they need, or add `--dependency=afterok:<pretrain job>`.
+
+## RotCLR
+
+Same folder, GPU rules and submit script as above. [Method, results and analysis](RotCLR.md)
+
+| Step | Command | What it does | Status |
+|---|---|---|---|
+| 1. Pretrain | `bash scripts/slurm/r50_sbatch.sh scripts/slurm/r50_rotclr.sbatch` | Batch 256, 1,000 epochs at about 93 s each on an A5000 (about 26 hours, 16.4 GiB peak). Saves an encoder every 100 epochs in `checkpoints/r50/rotclr_b256_lr1.5_seed0/` | ✅ Done, job 63580366 (Dec 10) |
+| 2. Evaluate | `bash scripts/slurm/r50_sbatch.sh --array=0-13 --dependency=afterok:<pretrain job> scripts/slurm/r50_rotclr_eval.sbatch` | Tasks 0–3: fine-tune at 1, 3, 5, 10% labels. Tasks 4–13: linear evaluation at epochs 100–1,000. Finished tasks are skipped | ✅ Done, 14/14: job 63582446 and one early linear task per checkpoint (Dec 10) |
+| 3. Analyze | `bash scripts/slurm/r50_sbatch.sh scripts/slurm/r50_rotation_analysis.sbatch --out-dir results/r50/rotation --recalibrate-bn NAME=CHECKPOINT ...` | Rotation analysis of frozen encoders, under a minute per checkpoint | ✅ Done, jobs 63606816 and 63606817 (Dec 10) |
 
 ## Run Part 2 (ResNet-20)
 

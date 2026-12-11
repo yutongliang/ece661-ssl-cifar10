@@ -1,3 +1,12 @@
 \section*{AI disclosure}
 
-Claude and Codex were used to assist with coding, making figures, and editing the poster and report.
+We used generative AI tools (Claude and Codex) throughout this project. They assisted with writing and
+debugging the training, evaluation and analysis code, submitting and monitoring cluster jobs, analyzing
+results, making figures and tables, finding related work, and drafting and editing the text of the
+poster and this report. For the RotCLR extension, which we decided to run after a TA's question and
+matched to our SimCLR protocol, Claude wrote most of the code, carried out the probe analysis and drafted
+Section~\ref{sec:rotclr}. The RotCLR training step is covered by unit tests, including one that checks
+that it reduces to our SimCLR step when no rotated views are used. All reported accuracies come from our
+own runs and are taken from the saved metric files, except those cited from other papers. We take
+responsibility for the final content of this work, including any text, claims or code produced with the
+aid of generative AI.

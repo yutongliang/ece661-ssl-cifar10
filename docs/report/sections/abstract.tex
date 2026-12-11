@@ -5,9 +5,13 @@ a few labels are available. We pretrained all three on unlabeled CIFAR-10 with t
 ResNet-50, 1{,}000 epochs and two batch sizes, and fine-tuned each encoder and a
 supervised baseline on the same 1, 3, 5 and 10\% label subsets. With 500 labels SimCLR
 reaches 89.1\% test accuracy, against 72.0\% for training from scratch on 5{,}000
-labels, ranks first in every setting, and comes within 0.9 points of the paper's linear
-evaluation. RotNet's linear accuracy falls late in pretraining under both SGD probes we
+labels, and it ranks first of the three in every setting. Its linear evaluation comes within 0.9 points of the paper. RotNet's linear accuracy falls late in pretraining under both SGD probes we
 tried, although a converged probe on the same features still reaches 81.9\%. When every encoder is
 fine-tuned with the same procedure, changing the pretraining batch size shifts accuracy
-by at most 1.3 points.
+by at most 1.3 points. After the poster session, prompted by a TA's question, we
+combined the ideas of RotNet and SimCLR in an additional experiment that we call RotCLR. In agreement with published
+results on rotation invariance, it scores below SimCLR, by 0.8 to 2.4 points after fine-tuning, but it is about
+twice as accurate on rotated images. With the weights fixed,
+recomputing its batch-normalization statistics on upright images cuts its linear-probe gap from 7.8 to 1.7
+points, an effect that the related studies we cite do not examine.
 \end{abstract}

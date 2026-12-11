@@ -1,4 +1,4 @@
-"""Tables 4 and 5 of the report, computed from the result CSVs so the numbers cannot drift.
+"""Tables S2 and S4 of the supplement, computed from the result CSVs so the numbers cannot drift.
 
     tables/gain.tex   fine-tune gain over training from scratch per label fraction (batch 256)
     tables/batch.tex  change from batch 256 to 1024 per label fraction, with fine-tune batch and updates

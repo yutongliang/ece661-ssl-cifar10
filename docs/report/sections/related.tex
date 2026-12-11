@@ -1,16 +1,14 @@
 \section{Related work}
 \label{sec:related}
 
-\textbf{Pretext tasks.} Early self-supervised methods train the network to predict a
-property of the image that can be computed without labels, such as the relative
-position of two patches~\citep{doersch2015context}, the order of shuffled
+\textbf{Pretext tasks.} Early methods predict a property that can be computed without labels, such as
+the relative position of two patches~\citep{doersch2015context}, the order of shuffled
 tiles~\citep{noroozi2016jigsaw}, the color channels~\citep{zhang2016colorization}, or
-the rotation applied to the image~\citep{gidaris2018rotnet}. RotNet reports 89.1\% on
+the rotation of the image~\citep{gidaris2018rotnet}. RotNet reports 89.1\% on
 CIFAR-10 with a non-linear classifier on its second block and finds that earlier blocks
 transfer better than the last one.
 \citet{kolesnikov2019revisiting} show more generally that the best layer and evaluation
-protocol vary across pretext tasks and architectures, which is one reason we hold both
-fixed in our comparison.
+protocol vary across pretext tasks and architectures, so we hold both fixed.
 
 \textbf{Contrastive learning.} CPC~\citep{oord2018cpc}, MoCo~\citep{he2020moco} and
 SimCLR~\citep{chen2020simclr} pull together the embeddings of two views of the same
@@ -24,5 +22,11 @@ architecture.
 SimSiam~\citep{chen2021simsiam} remove the negative pairs and instead let one branch
 predict the embedding of the other, relying on a momentum encoder (BYOL) or a
 stop-gradient (SimSiam) to prevent the representation from collapsing. SimSiam reports
-that its ImageNet accuracy changes little for batch sizes between 256 and 2048, unlike
-SimCLR, and our two batch sizes allow us to check whether this also holds on CIFAR-10.
+that its ImageNet accuracy changes little for batch sizes between 256 and 2048, unlike SimCLR.
+
+\textbf{Rotation in contrastive learning.} RotCLR (Section~\ref{sec:rotclr}) is our name for an
+idea that others have studied in similar forms. \citet{miyai2023rotation} add rotated images as
+positives to SimCLR and lose 1.4 points on CIFAR-100, and \citet{dangovski2022essl} find that
+making SimCLR insensitive to rotation lowers CIFAR-10 accuracy from 92.0\% to 86.3\%, while
+predicting the rotation raises it to 94.1\%. \citet{addepalli2022efficient} also gain from
+predicting it.

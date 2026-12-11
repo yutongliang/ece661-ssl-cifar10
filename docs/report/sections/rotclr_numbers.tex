@@ -1,0 +1,14 @@
+% Every RotCLR number in the report lives here. Replace \pending with the value once the job
+% has finished. \pending prints a red "??" so an unfilled cell cannot reach the final PDF unnoticed.
+\newcommand{\pending}{\textcolor{red}{??}}
+% Fine-tuning from epoch 1,000, by fraction of labels
+\newcommand{\rcFtA}{86.7}   % 1%
+\newcommand{\rcFtB}{88.9}   % 3%
+\newcommand{\rcFtC}{89.5}   % 5%
+\newcommand{\rcFtD}{90.4}   % 10%
+% Linear evaluation, by pretraining epoch
+\newcommand{\rcLinA}{83.4}  % 100
+\newcommand{\rcLinB}{86.8}  % 300
+\newcommand{\rcLinC}{85.9}  % 500
+\newcommand{\rcLinD}{85.7}  % 700
+\newcommand{\rcLinE}{85.9}  % 1,000
