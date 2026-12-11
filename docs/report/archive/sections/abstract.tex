@@ -1,0 +1,17 @@
+\begin{abstract}
+SimCLR, SimSiam and RotNet were each published with a different encoder, training
+length and evaluation protocol, which makes it hard to know which one to use when only
+a few labels are available. We pretrain all three on unlabeled CIFAR-10 with the same
+ResNet-50 for 1{,}000 epochs and fine-tune each encoder on the same 1 to 10\% label
+subsets. SimCLR ranks first in every setting, and with 500 labels it reaches 89.1\% test
+accuracy, well above the 72.0\% of a supervised network trained from scratch on 5{,}000
+labels. Its linear evaluation reaches 93.1\%, within 0.9 points of the original paper.
+RotNet's linear accuracy appears to collapse late in pretraining, but a converged probe on
+the same features still reaches 81.9\%, so the drop comes from the probe rather than from
+lost class information. Prompted by a question at our poster session, we also combine the
+two ideas in RotCLR, which adds rotated views to SimCLR as extra positives. With a converged
+probe on frozen features, it is about twice as accurate as SimCLR on rotated images (73.0\% against 35.9\%) but 7.8 points worse on
+upright ones. We trace much of this trade-off to batch normalization, since recomputing its
+statistics on upright images with the weights fixed cuts the upright gap to 1.7 points but
+also lowers the accuracy on rotated images to 42.6\%.
+\end{abstract}

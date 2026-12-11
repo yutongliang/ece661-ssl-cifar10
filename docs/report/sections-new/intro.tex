@@ -1,0 +1,31 @@
+\section{Introduction}
+\label{sec:intro}
+
+Self-supervised learning (SSL) pretrains an encoder on unlabeled images so that a classifier can later be trained with
+few labels. SimCLR~\citep{chen2020simclr} contrasts two views of an image with views of other images,
+SimSiam~\citep{chen2021simsiam} predicts one view from the other, and RotNet~\citep{gidaris2018rotnet} predicts how an image
+was rotated. Since each paper uses its own training setup, the published results do not show whether a difference in accuracy
+comes from the method or from the setup.
+
+\begin{figure}[!h]
+  \centering
+  \includegraphics[width=\linewidth]{fig_overview}
+  \caption{Left: fine-tuning accuracy differs widely between methods but hardly between the two pretraining batch sizes.
+  Right: accuracy of frozen features on rotated images. With batch-normalization (BN) statistics matched to the known angle, RotCLR
+  reaches its upright accuracy (dashed), while SimCLR stays far below.}
+  \label{fig:overview}
+\end{figure}
+
+We address this question in two parts (Figure~\ref{fig:overview}). In \textbf{Part~1}, we train all three methods with the
+same ResNet-50 for 1{,}000 epochs at batch sizes 256 and 1024 and evaluate them with a single protocol. The method turns out to
+affect the accuracy far more than the batch size, so in \textbf{Part~2} we fix the batch size and combine SimCLR with the
+rotations of RotNet. Based on 112 training and evaluation runs, we have three main findings.
+\begin{itemize}
+  \item \textbf{The SSL method has a much larger effect than the batch size.} At either batch size, SimCLR with 1\% of the
+  labels is more accurate than SimSiam, RotNet and supervised training with 10\%.
+  \item \textbf{The late drop in RotNet's linear accuracy comes from the probe.} On the same frozen RotNet encoder, one
+  linear probe scores 20.5\% and another scores 81.9\%, so the encoder still contains the class information.
+  \item \textbf{Most of the upright accuracy lost by adding rotations comes from batch normalization.} Like earlier
+  rotation-invariant SimCLR variants, RotCLR loses upright accuracy, but with batch-normalization statistics matched to the test angle it
+  trails SimCLR there by 1.7 points instead of 7.8 and reaches 89.9\% on rotated images, where SimCLR reaches 40.6\%.
+\end{itemize}

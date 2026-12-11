@@ -1,0 +1,20 @@
+\section{Related work}
+\label{sec:related}
+
+\textbf{Pretext tasks and contrastive learning.} Early SSL methods predict a property that can be computed
+without labels, such as the relative position of patches~\citep{doersch2015context}, the order of
+shuffled tiles~\citep{noroozi2016jigsaw}, the color channels~\citep{zhang2016colorization} or the
+rotation of the image~\citep{gidaris2018rotnet}. Contrastive methods such as CPC~\citep{oord2018cpc},
+MoCo~\citep{he2020moco} and SimCLR~\citep{chen2020simclr} instead pull together two views of the same
+image and push apart views of different images. BYOL~\citep{grill2020byol} and
+SimSiam~\citep{chen2021simsiam} do not use negative pairs and avoid collapse with a momentum encoder or a
+stop-gradient.
+
+\textbf{Batch size and evaluation.} SimCLR draws its negatives from the batch and benefits from larger batches, especially when training is short, whereas
+SimSiam reports little change on ImageNet between batch sizes 256 and 2048. \citet{kolesnikov2019revisiting} show that the
+ranking of pretext tasks can depend on the architecture and the evaluation protocol, so we keep both fixed in our comparison.
+
+\textbf{Rotation in contrastive learning.} Several studies have already combined SimCLR with rotations. \citet{miyai2023rotation} add rotated images as positives, as
+RotCLR does, and lose 1.4 points on CIFAR-100. \citet{dangovski2022essl} find that making SimCLR insensitive to rotation lowers
+its CIFAR-10 accuracy from 92.0\% to 86.3\%, while training it to predict the rotation raises the accuracy to 94.1\%, and
+\citet{addepalli2022efficient} also report a gain from rotation prediction. We add an analysis of how much of the loss on upright images comes from batch normalization, which we have not seen in these studies.

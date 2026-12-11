@@ -1,0 +1,16 @@
+{
+  "simclr_e1000": {
+    "epoch": 1000,
+    "upright": 0.918999969959259,
+    "selected_orientation": 0.8835999965667725,
+    "selected_upright_fraction": 0.8273999691009521,
+    "mean_probability": 0.6987999677658081
+  },
+  "rotclr_e1000": {
+    "epoch": 1000,
+    "upright": 0.840399980545044,
+    "selected_orientation": 0.8198999762535095,
+    "selected_upright_fraction": 0.5552999973297119,
+    "mean_probability": 0.812999963760376
+  }
+}

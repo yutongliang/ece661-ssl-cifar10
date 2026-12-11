@@ -1,0 +1,57 @@
+\section{Experimental setup}
+\label{sec:method}
+
+\textbf{Encoder.} Every method trains the same encoder $f$, a ResNet-50~\citep{he2016resnet} with the CIFAR stem
+of \citet{chen2020simclr}, in which a $3{\times}3$ stride-1 convolution replaces the first convolution
+and the max-pool is removed. Its pooled output is a 2048-dimensional feature $h=f(x)$, and the small
+head that each method adds during pretraining is discarded afterwards.
+
+\textbf{RotNet} rotates every image by $0^\circ$, $90^\circ$, $180^\circ$ and $270^\circ$ and trains a 4-way
+linear classifier with cross-entropy to predict the angle.
+
+\textbf{SimCLR} draws two augmented views of each of $N$ images, maps them through $f$ and an MLP
+projector to embeddings $z$, and applies the NT-Xent loss to each positive pair $(i,j)$, with the
+other $2N{-}2$ views in the batch as negatives,
+\begin{equation}
+  \ell_{i,j} = -\log\frac{\exp(\mathrm{sim}(z_i,z_j)/\tau)}{\sum_{k\neq i}\exp(\mathrm{sim}(z_i,z_k)/\tau)},
+  \label{eq:ntxent}
+\end{equation}
+where $\mathrm{sim}$ is the cosine similarity and $\tau=0.5$. Since the negatives come from the batch, a larger batch provides more of them.
+
+\textbf{SimSiam} also draws two views but uses no negatives. A small predictor maps the projection of one view to that of
+the other by maximizing their cosine similarity, with a stop-gradient on the target view.
+
+\begin{table}[t]
+  \caption{Pretraining recipes, where $B$ is the batch size. Color jitter has strength 0.5 and is applied
+  with probability 0.8, and grayscale is applied with probability 0.2.}
+  \label{tab:recipes}
+  \centering\small
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    & RotNet & SimCLR & SimSiam \\
+    \midrule
+    Views per image & 4 rotations & 2 augmented & 2 augmented \\
+    Head & Linear(2048$\to$4) & MLP 2048$\to$2048$\to$128 & 3-layer projector (2048), \\
+    & & & predictor 2048$\to$512$\to$2048 \\
+    Optimizer & SGD, momentum 0.9 & LARS, momentum 0.9 & SGD, momentum 0.9 \\
+    Peak LR & $0.1\times B/256$ & $1.5\times B/256$ & $0.05\times B/256$ \\
+    Weight decay & $5\times10^{-4}$ & $10^{-6}$ & $10^{-4}$ \\
+    Schedule & \multicolumn{2}{c}{10-epoch linear warm-up, then cosine decay} & cosine decay \\
+    Augmentation & crop + flip & \multicolumn{2}{c}{resized crop, flip, color jitter, grayscale} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Pretraining.} Each method is pretrained without labels for 1{,}000 epochs on the 50{,}000 CIFAR-10 training
+images~\citep{krizhevsky2009cifar} at batch sizes 256 and 1024, and the encoder is saved every 100 epochs.
+To compare the methods under a common setup, all of them share the encoder and training length, and SimCLR and SimSiam use
+the same augmentations. The other settings in Table~\ref{tab:recipes} follow the respective papers, with ImageNet optimizer
+settings for SimSiam and LARS~\citep{you2017lars} for SimCLR.
+
+\textbf{Evaluation.} All encoders share one evaluation protocol (supplement, Table~S3).
+\emph{Linear evaluation} trains one linear layer on the frozen features with all 50{,}000 labels, for 100
+epochs at batch size 512 and LR 0.2. \emph{Fine-tuning} starts from the epoch-1{,}000 encoder and trains
+the whole network for 1{,}000 epochs at batch size 256 and LR 0.05 on a class-balanced 1, 3, 5 or 10\%
+of the training images. The \emph{supervised baseline} trains the same network from scratch with
+the same code and subsets, at batch size 256 or 1024. The subsets are nested and identical for all
+methods, all runs use seed 0, and we report the final model on the 10{,}000 test images, which are never used to select runs.

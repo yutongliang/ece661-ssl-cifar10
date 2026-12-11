@@ -2,7 +2,7 @@
 
 ECE 661, Team 38. We compare how well RotNet, SimCLR, and SimSiam learn image
 features with a shared ResNet-50, then measure how much those features help when
-few class labels are available. [Report (PDF)](docs/report/main.pdf) ·
+few class labels are available. [Report (PDF)](docs/report/main-new.pdf) ·
 [Poster (PDF)](docs/poster/ECE661_Poster_Team38_new.pdf)
 
 CIFAR-10 test top-1 (%), pretraining batch 256, one seed:

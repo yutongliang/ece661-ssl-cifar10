@@ -1,0 +1,11 @@
+\begin{abstract}
+On CIFAR-10, a ResNet-50 pretrained with SimCLR reaches 89.1\% test accuracy with only 500 labels, while the same network
+trained from scratch reaches 72.0\% with 5{,}000. In Part~1, we study whether such gains depend more on the pretraining method or
+on the pretraining batch size. Under one evaluation protocol, SimCLR leads SimSiam and RotNet by 7 to 53 points after
+fine-tuning, while the batch size changes any of them by at most 1.3 points. In Part~2, we therefore modify the method and study
+RotCLR, which adds the rotated images of RotNet to SimCLR as extra positives so that its features ignore rotation. Its frozen
+features are twice as accurate as those of SimCLR on rotated images (73.0\% against 35.9\%), and its fine-tuning accuracy stays
+within 2.4 points of SimCLR. Like earlier rotation-invariant methods, it is less accurate on upright images, and we show that most
+of this cost comes from batch-normalization statistics averaged over rotation angles. With statistics matched to the test angle,
+RotCLR reaches 90.1\% on upright and 89.9\% on rotated images, while SimCLR reaches only 40.6\% on rotated ones.
+\end{abstract}

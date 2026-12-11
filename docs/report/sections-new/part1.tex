@@ -1,0 +1,92 @@
+\section{Part 1: Comparison of methods and batch sizes}
+\label{sec:part1}
+
+\begin{table}[t]
+  \caption{Part~1, CIFAR-10 test top-1 (\%). The batch size is that of pretraining for the SSL methods and of
+  training for the supervised rows. Differences quoted in the text use unrounded accuracies.}
+  \label{tab:main}
+  \centering\small
+  \begin{tabular}{@{}llrrrrr@{}}
+    \toprule
+    & & \multicolumn{4}{c}{Fine-tune, fraction of labels} & Linear eval \\
+    \cmidrule(lr){3-6}\cmidrule(l){7-7}
+    Method & Batch & 1\% & 3\% & 5\% & 10\% & 100\%, frozen \\
+    \midrule
+    Supervised (scratch) & 256  & 31.4 & 42.3 & 55.1 & 72.0 & -- \\
+                         & 1024 & --\textsuperscript{a} & 38.4 & 50.1 & 60.9 & -- \\
+    RotNet  & 256  & 36.5 & 69.5 & 73.8 & 82.5 & 20.5 (81.9)\textsuperscript{b} \\
+            & 1024 & 36.8 & 68.3 & 73.8 & 82.0 & 21.3 (81.4)\textsuperscript{b} \\
+    SimSiam & 256  & 59.1 & 73.1 & 78.1 & 83.9 & 85.8 \\
+            & 1024 & 58.3 & 71.8 & 78.5 & 84.2 & 88.1 \\
+    SimCLR  & 256  & \textbf{89.1} & \textbf{90.3} & \textbf{90.6} & \textbf{91.2} & \textbf{92.7} \\
+            & 1024 & \textbf{89.9} & \textbf{91.0} & \textbf{91.4} & \textbf{92.3} & \textbf{93.1} \\
+    \midrule
+    \multicolumn{2}{@{}l}{SimCLR paper~\citep{chen2020simclr}, batch 1024} & & & & & 94.0\textsuperscript{c} \\
+    \bottomrule
+  \end{tabular}\\[2pt]
+  {\footnotesize \textsuperscript{a}The 500-image subset is smaller than one batch of 1024.
+  The 3\% run at batch 1024 uses LR 0.1 because training failed at 0.2.
+  \textsuperscript{b}In parentheses, a converged probe on the same frozen features (Section~\ref{sec:probe}).
+  \textsuperscript{c}Best of a sweep over 3 learning rates and 3 temperatures. The paper's supervised
+  ResNet-50 reaches 95.1\% with all labels.}
+\end{table}
+
+\subsection{Accuracy with few labels}
+\label{sec:labels}
+
+In all seven settings of Table~\ref{tab:main} with a supervised result, SimCLR ranks first, followed by SimSiam, RotNet and
+training from scratch. At batch size 256, SimCLR gains only 2.1 points from 500 to 5{,}000 labels, and with 500 labels it already
+exceeds what the other methods reach with 5{,}000. Table~S2 lists the gain of each method over training from scratch.
+
+\subsection{Effect of the pretraining length}
+\label{sec:length}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{fig_linear_bars_b7}
+  \caption{Linear evaluation every 100 pretraining epochs in the format of SimCLR Figure~B.7. Black marks are the
+  values of that figure at the same batch size and epoch, measured from the plot (mean of 3 learning rates). RotNet is shown with
+  its own probe (Table~S3). The axis starts at 50\%.}
+  \label{fig:b7}
+\end{figure}
+
+Figure~\ref{fig:b7} shows the linear evaluation accuracy during pretraining, next to the values from Figure~B.7 of the SimCLR
+paper. At epoch 1{,}000, our SimCLR reaches 92.7\% with batch size 256 and 93.1\% with 1024, against 93.6\% and 93.8\% in the
+paper, although at batch size 1024 it trails by up to 5.0 points earlier in training. SimSiam levels off at about 86\% and 88\%. RotNet instead stays near 72\% until
+epoch 600 and then falls to about 54\% with its own probe, although its accuracy on the rotation task keeps rising to 96\%.
+
+\subsection{Cause of the drop in RotNet's linear accuracy}
+\label{sec:probe}
+
+\begin{figure}[t]
+  \centering
+  \begin{minipage}[c]{0.645\linewidth}
+    \includegraphics[width=\linewidth]{fig_probe}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.335\linewidth}
+  \captionsetup{justification=raggedright,singlelinecheck=false}
+  \caption{Changing only the linear probe raises the accuracy of the same frozen RotNet encoder from
+  20.5\% to 81.9\%. Both SGD probes fall late in pretraining, while a converged L-BFGS probe stays
+  flat on the last block (\texttt{layer4}) and keeps rising on \texttt{layer3}. Diamonds train the
+  RotNet probe for 300 instead of 100 epochs.}
+  \label{fig:probe}
+  \end{minipage}
+\end{figure}
+
+This drop could mean that the encoder loses class information or that the probe fails to extract it. To find out which, we
+re-evaluated all 20 saved RotNet encoders with a logistic regression trained to convergence (full-batch L-BFGS on standardized
+features, L2 penalty $10^{-3}$). On the final encoders it reaches 81.9\% and 81.4\%, within two points of its best checkpoints,
+while the shared SGD probe scores 20.5\% and 21.3\% on the same features (Figure~\ref{fig:probe}). The class information is
+therefore still present. SGD probably fails because up to 37\% of the \texttt{layer4} dimensions have a standard deviation below
+$10^{-6}$, which makes the problem badly conditioned without standardization. The previous block (\texttt{layer3}) gives even
+higher accuracy (88.3\% and 88.7\%), in line with the observation of \citet{gidaris2018rotnet} that the last block specializes in
+the rotation task.
+
+\subsection{Effect of the batch size}
+\label{sec:batch}
+
+Going from batch size 256 to 1024 changes the fine-tuning accuracy of any SSL method by at most 1.3 points (Table~S4), while
+SimCLR leads the other two methods by 7.3 to 53.1 points. Only SimCLR gains in every setting, by 0.7 to 1.1 points, which is
+consistent with its larger pool of negatives. Linear evaluation is more sensitive, with a gain of 2.3 points for SimSiam, but this
+is still smaller than the gaps between methods. The supervised baseline loses 3.9 to 11.1 points, probably
+because it gets about four times fewer updates.

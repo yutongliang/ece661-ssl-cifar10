@@ -1,6 +1,7 @@
-% ECE 661 final report, Team 38 (Project 4). Build from this folder: tectonic main.tex
+% ECE 661 final report, Team 38 (Project 4). Rewritten around two parts (batch size vs. method, then RotCLR).
+% Build from this folder: tectonic main-new.tex
 % Format: NeurIPS 2026 style (course "Paper template"), at most 6 pages before the references.
-% The AI disclosure and team contribution sections follow the references and do not count.
+% The team contributions are inside the 6 pages. The AI disclosure follows the references and does not count.
 \documentclass{article}
 \usepackage[preprint]{neurips_2026}
 
@@ -21,8 +22,7 @@
 % Colored link text instead of boxes around every link.
 \definecolor{linkblue}{RGB}{31,78,140}
 \hypersetup{colorlinks=true,allcolors=linkblue}
-% Shading for the RotCLR material added after the poster session.
-\definecolor{newrow}{RGB}{226,238,250}
+\definecolor{newrow}{RGB}{226,238,250} % shades the RotCLR row of Table 3
 % Up to three floats at the top of a page, so each figure and table stays next to its section.
 \setcounter{topnumber}{3}
 \setcounter{totalnumber}{4}
@@ -31,31 +31,35 @@
 % Open items for the team; \todo{} prints in red so none survive to the PDF unnoticed.
 \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
 
-\input{sections/rotclr_numbers}
+\input{sections-new/rotclr_numbers}
 
-\title{Contrast, Predict, or Rotate?\\Self-Supervised Pretraining When Labels Are Scarce}
+\title{Contrast, Predict, Rotate, or Combine?\\Self-Supervised Pretraining When Labels Are Scarce}
 
 \author{%
-  Pengyu Li \qquad Teresa (Yutong) Liang \\
+  Yutong (Teresa) Liang \qquad Pengyu Li \\
   Duke University, ECE 661 Team 38 \\
 }
+
+% The style prints "Preprint." at the foot of page 1; name the course instead.
+\makeatletter
+\renewcommand{\@noticestring}{ECE 661 final project report, Fall 2026. Code and metrics: \url{https://github.com/yutongliang/ece661-ssl-cifar10}}
+\makeatother
 
 \begin{document}
 \maketitle
 
-\input{sections/abstract}
-\input{sections/new_since_poster}
-\input{sections/intro}
-\input{sections/related}
-\input{sections/method}
-\input{sections/experiments}
-\input{sections/rotclr}
-\input{sections/conclusion}
+\input{sections-new/abstract}
+\input{sections-new/intro}
+\input{sections-new/related}
+\input{sections-new/method}
+\input{sections-new/part1}
+\input{sections-new/part2}
+\input{sections-new/conclusion}
+\input{sections-new/contributions}
 
 \bibliographystyle{plainnat}
 \bibliography{refs}
 
-\input{sections/contributions}
-\input{sections/ai_disclosure}
+\input{sections-new/ai_disclosure}
 
 \end{document}

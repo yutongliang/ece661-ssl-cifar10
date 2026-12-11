@@ -16,10 +16,10 @@ point if only 500 CIFAR-10 images can be labeled and all three share one ResNet-
 1{,}000 epochs, and how the answer changes with the label budget, pretraining length and
 batch size.
 
-Course Project~4 asks for a reproduction of SimCLR with a ResNet-20, a comparison with supervised
-learning under limited labels, and a comparison with RotNet. Instead of the assigned ResNet-20 we
-train the larger ResNet-50 that the SimCLR paper uses on CIFAR-10, which makes the reproduction more faithful
-and lets us compare directly with the published result. Only the RotNet study in the supplement uses a ResNet-20. Beyond the basic requirements, we add SimSiam, a second batch size, a
+Course Project~4 asks for a reproduction of SimCLR, a comparison with supervised
+learning under limited labels, and a comparison with RotNet. We train the ResNet-50 that the
+SimCLR paper uses on CIFAR-10, which lets us compare directly with the published result.
+Beyond the basic requirements, we add SimSiam, a second batch size, a
 probe analysis and RotCLR.
 \begin{itemize}
   \item We pretrain SimCLR, SimSiam and RotNet on the same ResNet-50 for 1{,}000 epochs

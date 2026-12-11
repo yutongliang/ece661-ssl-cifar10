@@ -1,0 +1,94 @@
+\section{Part 2: Combining SimCLR with rotations}
+\label{sec:part2}
+
+RotNet learns to \emph{recognize} the rotation of an image, whereas SimCLR learns to \emph{ignore} its augmentations, which do
+not include rotation. Following a question from a TA at our poster session, we combine the two by training SimCLR to ignore
+rotation as well, and we call the result RotCLR. At batch size 256, each image contributes five independently augmented views, of
+which two stay upright and three are rotated by $90^\circ$, $180^\circ$ and $270^\circ$. Let $P(i)$ be the other four views of the same image as view $i$. We average the NT-Xent loss of Equation~\ref{eq:ntxent} over all positives,
+\begin{equation}
+  \mathcal{L}_{\text{RotCLR}} = -\frac{1}{5N}\sum_{i=1}^{5N}\frac{1}{4}\sum_{p\in P(i)}
+  \log\frac{\exp(\mathrm{sim}(z_i,z_p)/\tau)}{\sum_{k\neq i}\exp(\mathrm{sim}(z_i,z_k)/\tau)} ,
+\end{equation}
+which has the form of the supervised contrastive loss~\citep{khosla2020supcon} with image identity in place
+of class labels. All other settings match our SimCLR run.
+
+\subsection{Accuracy of RotCLR on upright and rotated images}
+\label{sec:four}
+
+\begin{table}[t]
+  \caption{Part~2, all four SSL methods at batch size 256 under the protocol of Part~1 (test top-1, \%). In
+  parentheses, the converged probe of Section~\ref{sec:probe} on the same RotNet features.}
+  \label{tab:four}
+  \centering\small
+  \begin{tabular}{@{}llrrrrr@{}}
+    \toprule
+    & & \multicolumn{4}{c}{Fine-tune, fraction of labels} & Linear eval \\
+    \cmidrule(lr){3-6}\cmidrule(l){7-7}
+    Method & What it learns about rotation & 1\% & 3\% & 5\% & 10\% & 100\%, frozen \\
+    \midrule
+    RotNet  & to recognize it & 36.5 & 69.5 & 73.8 & 82.5 & 20.5 (81.9) \\
+    SimSiam & nothing explicit & 59.1 & 73.1 & 78.1 & 83.9 & 85.8 \\
+    SimCLR  & nothing explicit & \textbf{89.1} & \textbf{90.3} & \textbf{90.6} & \textbf{91.2} & \textbf{92.7} \\
+    \rowcolor{newrow} RotCLR & to ignore it & \rcFtA & \rcFtB & \rcFtC & \rcFtD & \rcLinE \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:four} shows that RotCLR ranks second to SimCLR at every label fraction, and with 500 labels it reaches 86.7\%, which
+is more than SimSiam and RotNet reach with 5{,}000. It trails SimCLR by at most 2.4 points after fine-tuning but by 6.7 points in
+linear evaluation, close to the 5.7 points that \citet{dangovski2022essl} report for a rotation-insensitive SimCLR. In return, RotCLR is more accurate on
+rotated test images, where a converged probe reaches 73.0\% against 35.9\% for SimCLR (Table~\ref{tab:bn}).
+
+\subsection{Effect of the batch-normalization statistics}
+\label{sec:bn}
+
+\begin{figure}[t]
+  \centering
+  \begin{minipage}[c]{0.645\linewidth}
+    \includegraphics[width=\linewidth]{fig_rotation_bn}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.335\linewidth}
+  \captionsetup{justification=raggedright,singlelinecheck=false}
+  \caption{Accuracy of a converged probe fitted on upright images, with the statistics
+  kept from training or matched to the angle of the test images. Matching improves RotCLR on both upright and rotated images
+  at every checkpoint, but it barely helps SimCLR on rotated images.}
+  \label{fig:bn}
+  \end{minipage}
+\end{figure}
+
+\begin{table}[t]
+  \caption{Converged-probe accuracy (\%) at epoch 1{,}000 with fixed encoder weights. Only the test-time
+  treatment of rotation changes, and the probe is always fitted on upright images. Rotated averages $90^\circ$, $180^\circ$, $270^\circ$.}
+  \label{tab:bn}
+  \centering\small
+  \begin{tabular}{@{}lcrrrr@{}}
+    \toprule
+    & Angle & \multicolumn{2}{c}{SimCLR} & \multicolumn{2}{c}{RotCLR} \\
+    \cmidrule(lr){3-4}\cmidrule(l){5-6}
+    At test time & given & Upright & Rotated & Upright & Rotated \\
+    \midrule
+    Statistics from training & no & 91.9 & 35.9 & 84.1 & 73.0 \\
+    Statistics from upright images & no & 91.8 & 35.8 & 90.1 & 42.6 \\
+    Statistics matched to the angle & yes & 91.8 & 40.6 & 90.1 & \textbf{89.9} \\
+    \midrule
+    Statistics chosen by probe confidence & no & 91.4 & 40.6 & 85.5 & 85.2 \\
+    Image orientation chosen by probe confidence & no & 88.4 & \textbf{88.4} & 82.0 & 82.0 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+RotCLR thus appears to trade upright accuracy for robustness to rotation, and we test whether batch normalization contributes to
+this. During training, each view passes through the encoder separately, so every batch contains a single angle. The running
+statistics used at test time, however, are averaged over all angles and match none of them. To measure the effect of this
+mismatch, we keep the encoder weights fixed and re-estimate the statistics on unlabeled training images, once per angle.
+
+Table~\ref{tab:bn} and Figure~\ref{fig:bn} show that the mismatch accounts for most of the trade-off. With statistics
+from upright images, RotCLR trails SimCLR on upright images by only 1.7 points instead of 7.8, but its accuracy on rotated images falls to 42.6\%.
+With statistics matched to the angle of the test images, RotCLR reaches 90.1\% on upright and 89.9\% on rotated images, even though
+the probe has never seen a rotated image. SimCLR reaches only 40.6\% on rotated images with the same procedure, so matching the statistics is not enough on its own. RotCLR
+has therefore learned to ignore rotation much better than SimCLR, as long as the statistics match the angle.
+
+This explains the trade-off but does not give a better classifier, since an image with a known angle could simply be rotated
+back. When the angle is unknown, we can choose the statistics for which the probe is most confident, which gives RotCLR 85.2\% on
+rotated images. Applying the same rule to four rotated copies of each image gives SimCLR 88.4\%. Both options need four forward
+passes, and RotCLR is better only when a single pass is available (73.0\% against 35.9\%).
